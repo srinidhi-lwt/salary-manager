@@ -6,6 +6,7 @@ import { Logo } from './components/Logo'
 import { ProfileMenu } from './components/ProfileMenu'
 import { EmployeePage } from './features/employee/EmployeePage'
 import { EmployeesPage } from './features/employees/EmployeesPage'
+import { PayChangesPage } from './features/changes/PayChangesPage'
 import { OverviewPage } from './features/overview/OverviewPage'
 import { CyclePage } from './features/cycles/CyclePage'
 import { ReviewPage } from './features/cycles/ReviewPage'
@@ -54,6 +55,7 @@ export default function App() {
           {route.name === 'raise_rules' && <RaiseRulesPage />}
           {route.name === 'cycles' && <CyclesPage />}
           {route.name === 'overview' && <OverviewPage />}
+          {route.name === 'pay_changes' && <PayChangesPage />}
           {route.name === 'cycle' && <CyclePage key={route.id} id={route.id} />}
           {route.name === 'cycle_review' && <ReviewPage key={route.id} id={route.id} />}
           {route.name === 'not_found' && <NotFound />}
