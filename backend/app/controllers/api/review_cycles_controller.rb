@@ -40,7 +40,7 @@ module Api
       cycle = ReviewCycle.for_year(start_year, created_by: current_user)
       ratings = ReviewCycle.transaction do
         cycle.save!
-        PerformanceRatingsFile.new.load_into!(cycle)
+        PerformanceRatingsFile.ours.load_into!(cycle)
       end
       render json: { review_cycle: ReviewCycleSerializer.new(cycle).as_json, ratings: }, status: :created
     end

@@ -36,6 +36,18 @@ RSpec.describe PerformanceRatingsFile do
     file&.delete
   end
 
+  it "picks the file about the employees we have, by name as well as code" do
+    expect(described_class.ours.rows.size).to eq(71) # nobody yet
+
+    someone = create(:employee, id: 1, full_name: "Fatima Hughes")
+    rows = described_class.ours.rows
+    expect(rows.size).to eq(8_910)
+    expect(rows.map(&:cycle).uniq).to eq([ "FY 2026–27" ])
+
+    Employee.where(id: someone.id).update_all(full_name: "Aarav Sharma")
+    expect(described_class.ours.rows.size).to eq(71)
+  end
+
   it "reads nothing from a missing file" do
     expect(described_class.new(Rails.root.join("tmp/no-such.csv")).rows).to eq([])
   end
