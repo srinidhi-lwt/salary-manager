@@ -1,0 +1,52 @@
+# ACME Salary Manager
+
+A web app for an HR Manager to manage pay for 10,000 employees in six countries, and answer how the company pays them.
+
+## What you can do
+
+- **Overview**: active employees month by month, and pay by country, department, job and time at ACME
+- **Employees & salaries**: find anyone, see their pay history, record a pay change
+- **Appraisal cycles**: set raises by rating, review them, and publish them all at once
+- **Pay changes**: every raise, promotion and correction, with filters
+- **Download to Excel** from the lists
+
+**No login, on purpose.** There is one user and only made-up data. Login is needed before real salaries go in.
+
+## Run it yourself
+
+You need Ruby 4.0.10, Node 22 and Postgres running locally.
+
+```sh
+# The API, on port 3000. The first db:prepare also loads the 10,000 employees.
+cd backend
+bundle install
+bin/rails db:prepare
+bin/rails server
+
+# The screens, on http://localhost:5173, in a second terminal
+cd frontend
+npm ci
+npm run dev
+```
+
+To start over with fresh sample data, run `bin/rails db:seed` in `backend/`. It **replaces** all employees and pay. `SEED_SET=play bin/rails db:seed` loads 20 hand-picked employees instead, which is easier to check by hand.
+
+## Tests
+
+```sh
+cd backend && bin/ci
+cd frontend && npm test && npm run lint && npm run build
+```
+
+GitHub runs the same checks on every push.
+
+## Read more
+
+- [Requirements](docs/01-requirements.md): goal, scope, what's left out and why
+- [Design notes](docs/02-design.md): diagrams, decisions and their cost, pay rules, speed
+- [How AI was used](docs/03-working-with-ai.md)
+- [Demo script](docs/04-demo-script.md)
+
+## Built with
+
+Rails 8.1 (API) · React 19, TypeScript, Mantine · Postgres · one container (`Dockerfile`)
