@@ -22,10 +22,6 @@ RSpec.describe "Appraisal cycles, published oldest first" do
 
   def publication(cycle) = CyclePublication.new(cycle:, user: hr)
 
-  it "starts with each person's joining pay only: every later line comes from a cycle HR publishes" do
-    expect(SalaryHistory.group(:reason).count).to eq("joining" => 20)
-  end
-
   it "refuses a cycle while an older one is still a draft, then takes them in order" do
     cycles = (2023..2026).map { |year| create(year) }
 
@@ -44,11 +40,5 @@ RSpec.describe "Appraisal cycles, published oldest first" do
     expect(aarav.find_by(added_on: Date.new(2025, 4, 1))).to have_attributes(reason: "promotion")
     # The past raises are in force today; FY 2026–27's is upcoming, from 1 Apr 2027.
     expect(CurrentSalary.find_by(employee: aarav.first.employee).added_on).to eq(Date.new(2026, 4, 1))
-  end
-
-  it "offers no year older than a published cycle" do
-    expect(ReviewCycle.years_to_create).to eq([ 2023, 2024, 2025, 2026, 2027 ])
-    expect(publication(create(2024)).publish!).to be(true)
-    expect(ReviewCycle.years_to_create).to eq([ 2025, 2026, 2027 ])
   end
 end

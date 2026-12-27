@@ -43,31 +43,19 @@ RSpec.describe "Appraisal scenarios" do
     expect(new_line("Jacob Miller")).to have_attributes(reason: "annual_raise")
   end
 
-  it "B · rated 6: the raise only" do
-    expect(got("Ishaan Patel")).to eq([ 4.0, nil, nil ])
+  it "B to E · rated 6 to 9, not promoted: the raise for that rating only, no promotion %" do
+    raises = { "Ishaan Patel" => 4.0, "Rohan Mehta" => 6.0, "Emily Carter" => 11.0, "Aarav Sharma" => 16.0 }
+
+    raises.each do |name, raise|
+      expect([ name, got(name), new_line(name).reason ]).to eq([ name, [ raise, nil, nil ], "annual_raise" ])
+    end
   end
 
-  it "C · rated 7: the raise only" do
-    expect(got("Rohan Mehta")).to eq([ 6.0, nil, nil ])
-  end
-
-  it "D · rated 8, not promoted: the raise only, no promotion %" do
-    expect(got("Emily Carter")).to eq([ 11.0, nil, nil ])
-    expect(new_line("Emily Carter").reason).to eq("annual_raise")
-  end
-
-  it "D · rated 8, promoted: raise + promotion %, next title" do
-    expect(got("Priya Nair")).to eq([ 17.0, nil, nil ])
-    expect(new_line("Priya Nair")).to have_attributes(reason: "promotion", job_title: having_attributes(level: 2))
-  end
-
-  it "E · rated 9, not promoted: the raise only, no promotion %" do
-    expect(got("Aarav Sharma")).to eq([ 16.0, nil, nil ])
-  end
-
-  it "E · rated 9, promoted: raise + promotion %" do
-    expect(got("Neha Gupta")).to eq([ 22.0, nil, nil ])
-    expect(new_line("Neha Gupta").reason).to eq("promotion")
+  it "D and E · rated 8 or 9, promoted: raise + promotion %, next title" do
+    { "Priya Nair" => 17.0, "Neha Gupta" => 22.0 }.each do |name, raise|
+      expect([ name, got(name) ]).to eq([ name, [ raise, nil, nil ] ])
+      expect(new_line(name)).to have_attributes(reason: "promotion", job_title: having_attributes(level: before(name).job_title.level + 1))
+    end
   end
 
   it "F · rated 10, promoted, India: raise + promotion %, RSUs, variable pay in rupees" do
@@ -84,11 +72,7 @@ RSpec.describe "Appraisal scenarios" do
     expect(got("Arjun Das")).to eq([ 14.0, 200_000.0, 150_000.0 ])
   end
 
-  it "H · on notice (leaving within 60 days of the raise date): not in the cycle" do
-    expect(new_line("Vikram Singh")).to be_nil
-  end
-
-  it "joined less than 6 months before, left, or a contractor: nothing" do
-    [ "Daniel Garcia", "James Anderson", "Noah Wilson", "Rahul Verma" ].each { |name| expect(new_line(name)).to be_nil }
+  it "H · on notice (leaving within 60 days of the raise date), joined under 6 months before, left, or a contractor: nothing" do
+    [ "Vikram Singh", "Daniel Garcia", "James Anderson", "Noah Wilson", "Rahul Verma" ].each { |name| expect(new_line(name)).to be_nil }
   end
 end

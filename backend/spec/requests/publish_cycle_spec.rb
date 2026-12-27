@@ -130,29 +130,18 @@ RSpec.describe "Publish an appraisal cycle", type: :request do
   end
 
   it "shows a published cycle's pay changes from the saved lines: the same as the review before publishing" do
-    pairs = [ {}, { country_id: india.id, department_id: engineering.id }, { country_id: india.id, department_id: engineering.id, page: 2 } ]
+    product = Department.find_by!(name: "Product") # a promotion with variable pay and RSUs
+    pairs = [ {}, { country_id: india.id, department_id: product.id }, { country_id: india.id, department_id: engineering.id }, { country_id: india.id, department_id: engineering.id, page: 2 } ]
     reviewed = pairs.map { |params| review(params) }
     expect(reviewed.first["published"]).to be_nil
 
     post "/api/review_cycles/#{cycle.id}/publish"
-    cycle.update_column(:updated_at, 1.day.from_now) # rules move on; the saved lines don't
+    RaiseRule.without_guard { RaiseRule.where(review_cycle: cycle).delete_all } # never worked out again from the rules
 
     published = pairs.map { |params| review(params) }
     aside = %w[published months_early] # who published it, and how early it would be
     expect(published.map { |body| body.except(*aside) }).to eq(reviewed.map { |body| body.except(*aside) })
     expect(published.first["published"]).to include("by" => User.first.name)
-    expect(Time.zone.parse(published.first.dig("published", "at"))).to be_within(1.minute).of(Time.current)
-  end
-
-  it "keeps a published cycle's pay changes as saved, even if its rules could change" do
-    post "/api/review_cycles/#{cycle.id}/publish"
-    kavya = SalaryHistory.find_by!(review_cycle: cycle, employee: Employee.find_by!(full_name: "Kavya Iyer"))
-    RaiseRule.without_guard { RaiseRule.where(review_cycle: cycle).delete_all }
-
-    body = review(country_id: india.id, department_id: Department.find_by!(name: "Product").id)
-    line = body["lines"].find { |l| l["full_name"] == "Kavya Iyer" }
-    expect(line).to include("salary_after" => kavya.annual_salary.to_f, "promoted" => true, "score" => 10,
-                            "title_before" => "Product Manager", "job_title" => "Senior Product Manager")
-    expect(body["problems"]).to eq([])
+    expect(Time.zone.parse(published.first.dig("published", "at"))).to eq(Time.current)
   end
 end

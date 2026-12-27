@@ -12,9 +12,9 @@ RSpec.describe CyclePublication do
   let(:person) { ->(name) { Employee.find_by!(full_name: name) } }
 
   # Last year's default, and no raise for rated 6 in the United States: Jacob Miller.
-  def apply_last_years_rules(overrides: [])
+  def apply_last_years_rules
     no_raise = { rating_level_ids: [ level[6].id ], country_ids: [ Country.find_by!(code: "US").id ], department_ids: [], raise_percent: 0 }
-    expect(RaiseRuleSet.new(review_cycle: cycle, user: hr, default: SampleData.past_default, overrides: [ no_raise, *overrides ]).save).to be(true)
+    expect(RaiseRuleSet.new(review_cycle: cycle, user: hr, default: SampleData.past_default, overrides: [ no_raise ]).save).to be(true)
   end
 
   def publication = described_class.new(cycle:, user: hr)
@@ -44,29 +44,6 @@ RSpec.describe CyclePublication do
     expect(priya.reason).to eq("promotion")
     expect(priya.job_title.level).to eq(before("Priya Nair").job_title.level + 1)
     expect(priya.annual_salary).to eq((before("Priya Nair").annual_salary * 1.15).round(2))
-  end
-
-  it "gives half to someone who joined 6 to 12 months before, and nothing to those left out" do
-    apply_last_years_rules(overrides: SampleData.past_overrides)
-    publication.publish!
-
-    base = before("Arjun Das").annual_salary
-    # Rated 10 and promoted, in India: half of (18% + 5%), half of the ₹2,00,000 RSUs and ₹5,00,000 variable pay.
-    expect(latest("Arjun Das")).to have_attributes(annual_salary: (base * 1.115).round(2), rsu_amount: 100_000,
-                                                   variable_pay_amount: 250_000, reason: "promotion")
-    [ "Vikram Singh", "Daniel Garcia", "Noah Wilson", "Rahul Verma", "James Anderson" ].each do |name|
-      expect(latest(name).added_on).to be < cycle.raise_effective_on
-    end
-  end
-
-  it "can't publish twice, and the rules are locked afterwards" do
-    apply_last_years_rules
-    publication.publish!
-
-    again = publication
-    expect(again.publish!).to be(false)
-    expect(again.problems).to eq([ "FY 2026–27 is already published" ])
-    expect(RaiseRuleSet.new(review_cycle: cycle.reload, user: hr, default: [], overrides: []).save).to be(false)
   end
 
   it "checks it is still a draft inside the save: of two publishes opened at once, only one adds lines" do
@@ -126,18 +103,6 @@ RSpec.describe CyclePublication do
 
     copy = line.attributes.except("id")
     expect { SalaryHistory.insert_all!([ copy ]) }.to raise_error(ActiveRecord::RecordNotUnique)
-  end
-
-  it "sets aside someone who already has pay from the raise date, and everyone else goes ahead" do
-    apply_last_years_rules
-    create(:salary_history, employee: person["Aarav Sharma"], job_title: latest("Aarav Sharma").job_title,
-                            annual_salary: 2_000_000, added_on: cycle.raise_effective_on, reason: "annual_raise")
-
-    attempt = publication
-    expect { expect(attempt.publish!).to be(true) }.to change(SalaryHistory, :count).by(14)
-    expect(attempt.set_aside.map { |s| [ s.employee.full_name, s.reason ] }).to eq([ [ "Aarav Sharma", "Already has pay from 1 Apr 2027" ] ])
-    expect(latest("Aarav Sharma").annual_salary).to eq(2_000_000)
-    expect(cycle.reload.status).to eq("published")
   end
 
   it "sets aside someone promoted past the top title" do

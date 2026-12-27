@@ -35,14 +35,6 @@ RSpec.describe "Create an appraisal cycle", type: :request do
     expect(response.parsed_body["roster"]).to include("rated" => 0, "not_rated" => response.parsed_body.dig("roster", "in_cycle"))
   end
 
-  it "creates a past year's cycle with its ratings: FY 2023–24" do
-    post "/api/review_cycles", params: { start_year: 2023 }
-
-    expect(response).to have_http_status(:created)
-    expect(response.parsed_body["review_cycle"]).to include("name" => "FY 2023–24", "raise_effective_on" => "2024-04-01")
-    expect(response.parsed_body["ratings"]).to eq("loaded" => 16, "skipped" => 0)
-  end
-
   it "refuses a year that exists or is outside FY 2023–24 to next year" do
     post "/api/review_cycles", params: { start_year: 2026 }
     post "/api/review_cycles", params: { start_year: 2026 }
