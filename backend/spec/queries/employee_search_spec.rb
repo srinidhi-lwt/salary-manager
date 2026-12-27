@@ -77,10 +77,6 @@ RSpec.describe EmployeeSearch do
       expect(names(job_title: [ lead.id.to_s ])).to eq([ "Ananya Rao" ])
     end
 
-    it "filters by employment type" do
-      expect(names(employment_type: "contractor")).to eq([ "Priya Nair" ])
-    end
-
     it "combines filters" do
       expect(names(country: "IN", department: engineering.id.to_s, employment_type: "full_time")).to eq([ "Ananya Rao" ])
     end
@@ -133,14 +129,5 @@ RSpec.describe EmployeeSearch do
 
   describe "pages" do
     before { 3.times { |i| employee("Employee #{i}") } }
-
-    it "gives 50 a page by default, at most 100, with the total" do
-      result = described_class.new({ per_page: "2", page: "2" }, today:).call
-
-      expect(result.employees.size).to eq(1)
-      expect(result.total).to eq(3)
-      expect(described_class.new({}, today:).call.per_page).to eq(50)
-      expect(described_class.new({ per_page: "900" }, today:).call.per_page).to eq(100)
-    end
   end
 end

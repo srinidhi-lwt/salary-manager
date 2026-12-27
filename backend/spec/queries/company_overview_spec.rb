@@ -72,11 +72,5 @@ RSpec.describe CompanyOverview do
       expect(overview.variable_pay_year).to eq(2026)
       expect(overview.countries.first).to include(variable_pay: 250_000, rsus_held: 30_000)
     end
-
-    it "says zero, not nothing, when no one has any" do
-      employee
-      expect(overview.countries.first).to include(variable_pay: 0, rsus_held: 0)
-      expect(overview.variable_pay_year).to eq(2026)
-    end
   end
 end

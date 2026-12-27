@@ -76,18 +76,12 @@ RSpec.describe "Employees API", type: :request do
       expect(response.parsed_body["meta"]).to include("total" => 1, "page" => 1, "per_page" => 50)
     end
 
-    it "answers for a page number too big to exist" do
+    it "gives an empty page past the end, however big the number" do
+      create(:employee, :with_salary)
+
       get "/api/employees", params: { page: "9" * 30 }
 
       expect(response).to have_http_status(:ok)
-      expect(response.parsed_body["employees"]).to be_empty
-    end
-
-    it "returns an empty page past the end" do
-      create(:employee, :with_salary)
-
-      get "/api/employees", params: { page: 9 }
-
       expect(response.parsed_body["employees"]).to be_empty
       expect(response.parsed_body["meta"]["total"]).to eq(1)
     end

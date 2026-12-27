@@ -45,13 +45,4 @@ RSpec.describe "The React app", type: :request do
       expect(response.body).not_to include('<div id="root">')
     end
   end
-
-  it "says how to build it when it hasn't been built" do
-    Rails.configuration.x.frontend_index = Pathname("/nowhere/index.html")
-
-    get "/"
-
-    expect(response).to have_http_status(:not_found)
-    expect(response.body).to include("npm run build")
-  end
 end

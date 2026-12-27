@@ -25,6 +25,7 @@ RSpec.describe "Pay insights and downloads", type: :request do
     get "/api/overview"
 
     expect(response.parsed_body["months"].last).to include("on" => Date.current.iso8601, "active" => 1)
+    expect(response.parsed_body["variable_pay_year"]).to eq(2026)
     expect(response.parsed_body["countries"]).to eq(
       [ { "code" => "IN", "name" => "India", "currency" => "INR", "employees" => 1, "average" => 1_000_000, "total" => 1_000_000,
           "variable_pay" => 0, "rsus_held" => 0 } ]

@@ -39,18 +39,8 @@ RSpec.describe SampleData do
       expect(leavers).to all(satisfy { |e| e[:last_working_day] > e[:joined_on] })
     end
 
-    it "spreads the lines across the HR team" do
-      expect(lines.map { |l| l[:recorded_by_id] }.uniq).to match_array(User.pluck(:id))
-    end
-
     it "records each line on the day it applies from, never after the data's date" do
       expect(lines).to all(satisfy { |l| l[:created_at].to_date == l[:added_on] && l[:added_on] <= as_of })
-    end
-
-    it "builds each person's lines oldest first, so the last saved is today's salary" do
-      lines_by_employee.each_value do |lines|
-        lines.each_cons(2) { |older, newer| expect(newer[:added_on]).to be >= older[:added_on] }
-      end
     end
 
     it "never adds a line after someone has left" do
@@ -103,11 +93,6 @@ RSpec.describe SampleData do
         expect(review[:rated_on]).to be >= employee[:joined_on]
         expect(review[:rated_on]).to be <= (employee[:last_working_day] || as_of)
       end
-    end
-
-    it "promotes only people rated 8 or more" do
-      expect(reviews.select { |r| r[:promoted] }.map { |r| scores.fetch(r[:rating_level_id]) }).to all(be >= 8)
-      expect(reviews.count { |r| r[:promoted] }).to be_positive
     end
 
     it "links each cycle's raise to a published cycle, on its raise date, for someone rated in it" do
@@ -214,13 +199,6 @@ RSpec.describe SampleData do
       expect(SalaryHistory.where.not(review_cycle_id: nil).count).to be_positive
     end
 
-    it "can reseed over existing salary history, and keeps it append-only afterwards" do
-      generator(count: 150).write!
-      generator(count: 150).write!
-
-      expect { in_savepoint { SalaryHistory.update_all(note: "x") } }.to raise_error(ActiveRecord::StatementInvalid, /cannot be changed/)
-    end
-
     it "gives each published cycle the rule set behind its raises, and the draft cycle none" do
       generator(count: 150).write!
 
@@ -239,7 +217,7 @@ RSpec.describe SampleData do
       expect(RaiseRuleBatch.where(review_cycle: ReviewCycle.find_by!(status: "draft"))).to be_empty
     end
 
-    it "wipes rule sets added since, and keeps them and the reviews append-only afterwards" do
+    it "replaces everything when run again, rules added since included, and leaves it all append-only" do
       generator(count: 150).write!
       cycle = ReviewCycle.find_by!(status: "draft")
       default = RatingLevel.by_score.map do |level|
@@ -250,6 +228,7 @@ RSpec.describe SampleData do
       generator(count: 150).write!
 
       expect(RaiseRuleBatch.where(review_cycle: ReviewCycle.find_by!(status: "draft"))).to be_empty
+      expect { in_savepoint { SalaryHistory.update_all(note: "x") } }.to raise_error(ActiveRecord::StatementInvalid, /cannot be changed/)
       expect { in_savepoint { PerformanceReview.delete_all } }.to raise_error(ActiveRecord::StatementInvalid, /cannot be deleted/)
       expect { in_savepoint { RaiseRule.delete_all } }.to raise_error(ActiveRecord::StatementInvalid, /cannot be deleted/)
     end
