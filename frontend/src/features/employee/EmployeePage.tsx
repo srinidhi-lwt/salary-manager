@@ -141,41 +141,43 @@ function Ratings({ details }: { details: EmployeeDetails }) {
             : 'No ratings yet.'}
         </Text>
       ) : (
-        <Table verticalSpacing="sm" horizontalSpacing="lg" aria-label="Ratings">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Appraisal cycle</Table.Th>
-              <Table.Th>Rating</Table.Th>
-              <Table.Th>Promoted</Table.Th>
-              <Table.Th>Rated on</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {reviews.map((review) => (
-              <Table.Tr key={review.review_cycle}>
-                <Table.Td fw={500}>{review.review_cycle}</Table.Td>
-                <Table.Td>
-                  <Text span fw={700}>
-                    {review.score}
-                  </Text>
-                  <Text span c="dimmed">
-                    /{review.out_of} · {review.label}
-                  </Text>
-                </Table.Td>
-                <Table.Td>
-                  {review.promoted ? (
-                    <Badge color="grape" variant="light" tt="none">
-                      Promoted
-                    </Badge>
-                  ) : (
-                    <Text c="dimmed">—</Text>
-                  )}
-                </Table.Td>
-                <Table.Td>{formatDate(review.rated_on)}</Table.Td>
+        <Table.ScrollContainer minWidth={480}>
+          <Table verticalSpacing="sm" horizontalSpacing="lg" aria-label="Ratings">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Appraisal cycle</Table.Th>
+                <Table.Th>Rating</Table.Th>
+                <Table.Th>Promoted</Table.Th>
+                <Table.Th>Rated on</Table.Th>
               </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+            </Table.Thead>
+            <Table.Tbody>
+              {reviews.map((review) => (
+                <Table.Tr key={review.review_cycle}>
+                  <Table.Td fw={500}>{review.review_cycle}</Table.Td>
+                  <Table.Td>
+                    <Text span fw={700}>
+                      {review.score}
+                    </Text>
+                    <Text span c="dimmed">
+                      /{review.out_of} · {review.label}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>
+                    {review.promoted ? (
+                      <Badge color="grape" variant="light" tt="none">
+                        Promoted
+                      </Badge>
+                    ) : (
+                      <Text c="dimmed">—</Text>
+                    )}
+                  </Table.Td>
+                  <Table.Td>{formatDate(review.rated_on)}</Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
       )}
     </Paper>
   )
