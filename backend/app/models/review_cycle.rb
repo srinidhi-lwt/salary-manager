@@ -7,6 +7,7 @@ class ReviewCycle < ApplicationRecord
 
   belongs_to :created_by, class_name: "User"
   has_many :performance_reviews, dependent: :restrict_with_error
+  has_many :raise_rule_batches, dependent: :restrict_with_error
 
   validates :name, presence: true, uniqueness: true
   validates :starts_on, :ends_on, :raise_effective_on, presence: true
