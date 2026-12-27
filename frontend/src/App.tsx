@@ -6,6 +6,7 @@ import { Logo } from './components/Logo'
 import { ProfileMenu } from './components/ProfileMenu'
 import { EmployeePage } from './features/employee/EmployeePage'
 import { EmployeesPage } from './features/employees/EmployeesPage'
+import { CyclesPage } from './features/cycles/CyclesPage'
 import { Link } from './lib/Link'
 import type { Route } from './lib/router'
 import { navigate, useRoute } from './lib/router'
@@ -15,6 +16,7 @@ import { navigate, useRoute } from './lib/router'
 // pay change opens from Appraisal cycles.
 const SCREENS: { to: string; label: string; routes: Route['name'][] }[] = [
   { to: '/', label: 'Employees & salaries', routes: ['list', 'employee'] },
+  { to: '/cycles', label: 'Appraisal cycles', routes: ['cycles', 'cycle', 'cycle_review', 'raise_rules', 'pay_changes'] },
 ]
 
 export default function App() {
@@ -44,6 +46,7 @@ export default function App() {
         <Container size="xl">
           {route.name === 'list' && <EmployeesPage />}
           {route.name === 'employee' && <EmployeePage key={route.id} id={route.id} />}
+          {route.name === 'cycles' && <CyclesPage />}
           {route.name === 'not_found' && <NotFound />}
         </Container>
       </AppShell.Main>
