@@ -90,6 +90,17 @@ cd frontend && npm test && npm run lint && npm run build
 
 GitHub runs the same checks on every push.
 
+The whole appraisal in a real browser: plan, set rules, override, import into a country, review, publish, and what contractors get.
+
+```sh
+cd e2e && npm install && npx playwright install chromium
+npm test          # all 12, about 20 seconds
+npm run watch     # the same in a browser window you can follow
+npm run ui        # pick tests and step through them
+```
+
+They need `npm install` done in `frontend` too. They use a database of their own, `salary_manager_e2e`, made and emptied by the tests, and refuse any other.
+
 Every test runs at the same fixed moment, 23 Dec 2026, so the result doesn't depend on the day, the time zone or the order. The database's clock follows it too (`backend/spec/support/fixed_clock.rb`).
 
 ## Read more
