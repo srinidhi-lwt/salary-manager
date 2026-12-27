@@ -4,6 +4,7 @@ import type { MouseEvent } from 'react'
 
 import { Logo } from './components/Logo'
 import { ProfileMenu } from './components/ProfileMenu'
+import { EmployeesPage } from './features/employees/EmployeesPage'
 import { Link } from './lib/Link'
 import type { Route } from './lib/router'
 import { navigate, useRoute } from './lib/router'
@@ -12,6 +13,7 @@ import { navigate, useRoute } from './lib/router'
 // its rules and its pay changes, so neither is in the menu; the list of every
 // pay change opens from Appraisal cycles.
 const SCREENS: { to: string; label: string; routes: Route['name'][] }[] = [
+  { to: '/', label: 'Employees & salaries', routes: ['list', 'employee'] },
 ]
 
 export default function App() {
@@ -39,6 +41,7 @@ export default function App() {
       </AppShell.Header>
       <AppShell.Main>
         <Container size="xl">
+          {route.name === 'list' && <EmployeesPage />}
           {route.name === 'not_found' && <NotFound />}
         </Container>
       </AppShell.Main>
