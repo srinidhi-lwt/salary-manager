@@ -8,6 +8,7 @@ import { EmployeePage } from './features/employee/EmployeePage'
 import { EmployeesPage } from './features/employees/EmployeesPage'
 import { CyclePage } from './features/cycles/CyclePage'
 import { CyclesPage } from './features/cycles/CyclesPage'
+import { RaiseRulesPage } from './features/rules/RaiseRulesPage'
 import { Link } from './lib/Link'
 import type { Route } from './lib/router'
 import { navigate, useRoute } from './lib/router'
@@ -47,6 +48,7 @@ export default function App() {
         <Container size="xl">
           {route.name === 'list' && <EmployeesPage />}
           {route.name === 'employee' && <EmployeePage key={route.id} id={route.id} />}
+          {route.name === 'raise_rules' && <RaiseRulesPage />}
           {route.name === 'cycles' && <CyclesPage />}
           {route.name === 'cycle' && <CyclePage key={route.id} id={route.id} />}
           {route.name === 'not_found' && <NotFound />}
