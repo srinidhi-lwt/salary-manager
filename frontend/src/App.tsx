@@ -7,6 +7,7 @@ import { ProfileMenu } from './components/ProfileMenu'
 import { EmployeePage } from './features/employee/EmployeePage'
 import { EmployeesPage } from './features/employees/EmployeesPage'
 import { CyclePage } from './features/cycles/CyclePage'
+import { ReviewPage } from './features/cycles/ReviewPage'
 import { CyclesPage } from './features/cycles/CyclesPage'
 import { RaiseRulesPage } from './features/rules/RaiseRulesPage'
 import { Link } from './lib/Link'
@@ -51,6 +52,7 @@ export default function App() {
           {route.name === 'raise_rules' && <RaiseRulesPage />}
           {route.name === 'cycles' && <CyclesPage />}
           {route.name === 'cycle' && <CyclePage key={route.id} id={route.id} />}
+          {route.name === 'cycle_review' && <ReviewPage key={route.id} id={route.id} />}
           {route.name === 'not_found' && <NotFound />}
         </Container>
       </AppShell.Main>
