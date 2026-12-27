@@ -333,7 +333,7 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
 
       <Group justify="space-between" gap="xs">
         <Text size="xs" c="dimmed">
-          Saved lines can&apos;t be edited, only corrected
+          {isGrant ? "Saved RSUs can't be edited or taken back" : "Saved lines can't be edited, only corrected"}
         </Text>
         <Group gap="xs">
           <Button variant="default" onClick={onDone} disabled={save.isPending}>

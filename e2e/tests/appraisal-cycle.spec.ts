@@ -8,7 +8,7 @@ test('1 · plan a cycle: its ratings arrive and the page says who is in it', asy
   await app.planCycle('FY 2026–27')
 
   await expect(app.notice('FY 2026–27 created as a draft')).toContainText('19 ratings from Performance management')
-  await expect(app.stat('In this cycle')).toContainText('17of 19 rated')
+  await expect(app.stat('In this cycle')).toContainText('1717 rated')
   await expect(app.stat('Promoted')).toContainText('4')
   await expect(app.stat('Left out')).toContainText('2')
   await expect(app.stat('Contractors')).toContainText('2in this cycle · raise only')

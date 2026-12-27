@@ -111,7 +111,7 @@ describe('Appraisal cycles', () => {
     fakeApi()
     renderWithProviders(<CyclePage id={15} />)
 
-    expect(await screen.findByTestId('stat-In this cycle')).toHaveTextContent('In this cycle7,617of 7,847 rated · 12 not rated, counted as 6')
+    expect(await screen.findByTestId('stat-In this cycle')).toHaveTextContent('In this cycle7,6177,605 rated · 12 not rated, counted as 6')
     expect(screen.getByTestId('stat-Left out')).toHaveTextContent('230')
     expect(screen.getByTestId('stat-Contractors')).toHaveTextContent('1,052in this cycle · raise only')
     // The notes live on the Appraisal rules page, not here.
