@@ -16,6 +16,7 @@ const REASONS: Record<PayChangeReason, { label: string; color: string }> = {
   annual_raise: { label: 'Annual raise', color: 'teal' },
   promotion: { label: 'Promotion', color: 'grape' },
   correction: { label: 'Correction', color: 'orange' },
+  rsu_grant: { label: 'RSU grant', color: 'blue' },
 }
 
 const NONE: PayChangeFilters = { reason: '', country: '', department: '', since: '' }
@@ -67,7 +68,7 @@ export function PayChangesPage() {
         <div>
           <Title order={2}>Pay changes</Title>
           <Text c="dimmed" size="sm">
-            Every raise, promotion and correction, newest first
+            Every raise, promotion, correction and RSU grant, newest first
           </Text>
         </div>
         <DownloadButton href={payChangesDownload(filters)} disabled={total === 0} />
@@ -152,8 +153,8 @@ export function PayChangesPage() {
                     <Table.Td ta="right" fw={700}>
                       {formatMoney(c.salary_after, c.currency)}
                     </Table.Td>
-                    <Table.Td ta="right" fw={600} c={c.percent < 0 ? 'red.8' : c.percent > 0 ? 'green.8' : 'dimmed'}>
-                      {formatPercent(c.percent)}
+                    <Table.Td ta="right" fw={600} c={c.percent < 0 ? 'red.8' : c.percent > 0 || c.reason === 'rsu_grant' ? 'green.8' : 'dimmed'}>
+                      {c.reason === 'rsu_grant' ? `+${formatMoney(c.rsu_amount!, c.currency)} RSUs` : formatPercent(c.percent)}
                     </Table.Td>
                   </Table.Tr>
                 ))}

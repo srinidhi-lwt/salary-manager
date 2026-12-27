@@ -21,7 +21,9 @@ type Props = {
   until: string | null
 }
 
-export function SalaryChart({ lines, until }: Props) {
+export function SalaryChart({ lines: all, until }: Props) {
+  // An RSU grant leaves the salary as it was: nothing to draw.
+  const lines = all.filter((line) => line.reason !== 'rsu_grant')
   const [active, setActive] = useState<number | null>(null)
   // Fixed when the chart opens, so redraws don't move the right edge.
   const [today] = useState(() => new Date())

@@ -10,6 +10,7 @@ export const REASON_TEXT: Record<ChangeReason, { label: string; hint: string }> 
   annual_raise: { label: 'Annual raise', hint: 'Same title · up to +30%' },
   promotion: { label: 'Promotion', hint: 'Higher title, same department · up to +30%' },
   correction: { label: 'Correction', hint: 'Fix a mistake · ±30% · note needed' },
+  rsu_grant: { label: 'RSUs', hint: 'Adds to the RSUs held · salary stays the same' },
 }
 
 // Pay is kept to 2 decimals. The limits are rounded inwards, as the server does.

@@ -96,18 +96,27 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
   const titles = reason === 'promotion' ? options.promotion_titles : options.correction_titles
   const titleChanged = Number(titleId) !== options.current_job_title_id
   const isCorrection = reason === 'correction'
+  const isGrant = reason === 'rsu_grant'
   // Raises in the 12 months before the month picked use up part of the 30%.
   const most = month ? options.highest_by_month[month] : undefined
   const [lowest, highest] = payRange(current, reason, percent, most)
   const [thisMonth] = useState(currentMonth)
   const isAhead = (value: string | null) => value !== null && value > thisMonth
 
-  const amountProblem = amount !== null || tried ? payProblem({ amount, current, currency, reason, percent, titleChanged, most }) : null
+  // RSUs are given, not planned: from this month or before.
+  const months = isGrant ? options.months.filter((value) => !isAhead(value)) : options.months
+  const problem = isGrant
+    ? amount
+      ? null
+      : 'Enter the RSUs to add'
+    : payProblem({ amount, current, currency, reason, percent, titleChanged, most })
+
+  const amountProblem = amount !== null || tried ? problem : null
   const noteProblem = isCorrection && !note.trim() && tried ? 'A note is needed for a correction: what was wrong, or why pay changes' : null
   const titleProblem = reason === 'promotion' && titles.length === 0 ? `There is no higher title in ${employee.department}` : null
   const ready =
     month !== null &&
-    !payProblem({ amount, current, currency, reason, percent, titleChanged, most }) &&
+    !problem &&
     !(isCorrection && !note.trim()) &&
     !titleProblem
 
@@ -115,6 +124,7 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
     setReason(next)
     setTyped('')
     setTried(false)
+    if (next === 'rsu_grant' && isAhead(month)) setMonth(options.months.find((value) => !isAhead(value)) ?? null)
     setTitleId(String(next === 'promotion' ? (options.promotion_titles[0]?.id ?? '') : options.current_job_title_id))
   }
 
@@ -123,8 +133,7 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
       recordPayChange(employee.id, {
         reason,
         added_on: month!,
-        annual_salary: amount!,
-        job_title_id: Number(titleId),
+        ...(isGrant ? { rsu_amount: amount! } : { annual_salary: amount!, job_title_id: Number(titleId) }),
         note: note.trim(),
       }),
     onSuccess: async ({ employee: saved }) => {
@@ -134,10 +143,11 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
       const newPay = saved.annual_salary ?? amount!
       notifications.show({
         color: 'green',
-        title: 'Pay change recorded',
-        message:
-          `${saved.full_name}: ${money(current)} → ${money(newPay)} (${formatPercent(changePercent(current, newPay))}), from ${formatDate(month!)}` +
-          (isAhead(month) ? '. Upcoming: today\'s pay stays as it is until then.' : '.'),
+        title: isGrant ? 'RSUs added' : 'Pay change recorded',
+        message: isGrant
+          ? `${saved.full_name}: +${money(amount!)} RSUs, ${money(options.rsus_held + amount!)} held, from ${formatDate(month!)}.`
+          : `${saved.full_name}: ${money(current)} → ${money(newPay)} (${formatPercent(changePercent(current, newPay))}), from ${formatDate(month!)}` +
+            (isAhead(month) ? '. Upcoming: today\'s pay stays as it is until then.' : '.'),
       })
     },
   })
@@ -145,7 +155,7 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
   const serverErrors = save.error instanceof ApiError ? save.error.fieldErrors : {}
   const fieldError = (key: string) => (save.isError ? serverErrors[key]?.[0] : undefined)
   const otherProblem =
-    save.isError && !['annual_salary', 'added_on', 'job_title', 'note', 'reason'].some((key) => serverErrors[key])
+    save.isError && !['annual_salary', 'rsu_amount', 'added_on', 'job_title', 'note', 'reason'].some((key) => serverErrors[key])
       ? save.error instanceof ApiError && save.error.messages.length > 0
         ? save.error.messages.join('. ')
         : 'Please try again in a moment.'
@@ -159,7 +169,7 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
         </Alert>
       )}
       <Radio.Group label="Reason" value={reason} onChange={(value) => pickReason(value as ChangeReason)} error={fieldError('reason')}>
-        <SimpleGrid cols={options.reasons.length} spacing="xs" mt={6}>
+        <SimpleGrid cols={options.reasons.length === 4 ? 2 : options.reasons.length} spacing="xs" mt={6}>
           {options.reasons.map((value) => (
             <Radio.Card
               key={value}
@@ -194,21 +204,23 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
           description={
             isAhead(month)
               ? `Upcoming: today's pay stays as it is until ${formatDate(month!)}`
-              : `From the 1st · ${MONTHS_BACK} back to ${MONTHS_AHEAD} ahead`
+              : isGrant
+                ? `From the 1st · up to ${MONTHS_BACK} back`
+                : `From the 1st · ${MONTHS_BACK} back to ${MONTHS_AHEAD} ahead`
           }
           inputWrapperOrder={['label', 'input', 'description', 'error']}
-          data={options.months.map((value) => ({ value, label: monthLabel(value) + (isAhead(value) ? ' · upcoming' : '') }))}
+          data={months.map((value) => ({ value, label: monthLabel(value) + (isAhead(value) ? ' · upcoming' : '') }))}
           value={month}
           onChange={setMonth}
           allowDeselect={false}
           error={fieldError('added_on')}
         />
-        {reason === 'annual_raise' ? (
+        {reason === 'annual_raise' || isGrant ? (
           <TextInput
             label="Job title"
             value={base.job_title}
             readOnly
-            description="Stays the same for an annual raise"
+            description={isGrant ? 'Stays the same' : 'Stays the same for an annual raise'}
             inputWrapperOrder={['label', 'input', 'description', 'error']}
           />
         ) : (
@@ -229,10 +241,10 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
         <Group justify="space-between" align="center" wrap="nowrap">
           <div>
             <Text size="sm" c="dimmed">
-              {base.upcoming ? 'Upcoming yearly salary' : 'Current yearly salary'}
+              {isGrant ? 'RSUs held' : base.upcoming ? 'Upcoming yearly salary' : 'Current yearly salary'}
             </Text>
             <Text fw={700} size="xl" data-testid="current-pay">
-              {money(current)}
+              {money(isGrant ? options.rsus_held : current)}
             </Text>
           </div>
           <Text size="sm" c="dimmed" ta="right">
@@ -245,7 +257,7 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
 
       <Stack gap={6}>
         <NumberInput
-          label={`New yearly salary (${currency})`}
+          label={isGrant ? `RSUs to add, by value (${currency})` : `New yearly salary (${currency})`}
           value={typed}
           onChange={setTyped}
           decimalScale={2}
@@ -253,42 +265,46 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
           thousandSeparator=","
           thousandsGroupStyle={currency === 'INR' ? 'lakh' : 'thousand'}
           hideControls
-          error={amountProblem ?? fieldError('annual_salary')}
+          error={amountProblem ?? fieldError(isGrant ? 'rsu_amount' : 'annual_salary')}
           data-autofocus
         />
         {amount && !amountProblem && (
           <Text size="sm" data-testid="pay-change-line">
-            {money(current)} → {money(amount)} · {formatPercent(changePercent(current, amount))}
+            {isGrant
+              ? `RSUs held: ${money(options.rsus_held)} → ${money(options.rsus_held + amount)}`
+              : `${money(current)} → ${money(amount)} · ${formatPercent(changePercent(current, amount))}`}
           </Text>
         )}
-        <Group gap="xs">
-          {isCorrection && (
-            <Button size="compact-sm" variant="light" radius="xl" onClick={() => setTyped(current)}>
-              Keep {money(current)}
-            </Button>
-          )}
-          {!isCorrection && (
-            <>
-              <Text size="sm" c="dimmed">
-                Quick pick:
-              </Text>
-              {QUICK_PICKS.map((pick) => (
-                <Button key={pick} size="compact-sm" variant="light" radius="xl" disabled={quickPick(current, pick) > highest} onClick={() => setTyped(quickPick(current, pick))}>
-                  +{pick}%
-                </Button>
-              ))}
-            </>
-          )}
-          <Text size="xs" c="dimmed">
-            {isCorrection
-              ? `Allowed: ${money(lowest)} to ${money(highest)}`
-              : highest <= current
-                ? `No raise can start then: ${RECENT_RAISES} ${percent}%`
-                : highest < quickPick(current, percent)
-                  ? `Up to ${money(highest)}: ${RECENT_RAISES} ${percent}%`
-                  : `Up to ${money(highest)} (+${percent}%)`}
-          </Text>
-        </Group>
+        {!isGrant && (
+          <Group gap="xs">
+            {isCorrection && (
+              <Button size="compact-sm" variant="light" radius="xl" onClick={() => setTyped(current)}>
+                Keep {money(current)}
+              </Button>
+            )}
+            {!isCorrection && (
+              <>
+                <Text size="sm" c="dimmed">
+                  Quick pick:
+                </Text>
+                {QUICK_PICKS.map((pick) => (
+                  <Button key={pick} size="compact-sm" variant="light" radius="xl" disabled={quickPick(current, pick) > highest} onClick={() => setTyped(quickPick(current, pick))}>
+                    +{pick}%
+                  </Button>
+                ))}
+              </>
+            )}
+            <Text size="xs" c="dimmed">
+              {isCorrection
+                ? `Allowed: ${money(lowest)} to ${money(highest)}`
+                : highest <= current
+                  ? `No raise can start then: ${RECENT_RAISES} ${percent}%`
+                  : highest < quickPick(current, percent)
+                    ? `Up to ${money(highest)}: ${RECENT_RAISES} ${percent}%`
+                    : `Up to ${money(highest)} (+${percent}%)`}
+            </Text>
+          </Group>
+        )}
       </Stack>
 
       <Textarea
@@ -300,7 +316,7 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
             </Text>
           </>
         }
-        placeholder={isCorrection ? 'What was wrong, or why pay changes' : 'e.g. Strong year'}
+        placeholder={isCorrection ? 'What was wrong, or why pay changes' : isGrant ? 'Why the RSUs are given' : 'e.g. Strong year'}
         value={note}
         onChange={(event) => setNote(event.currentTarget.value)}
         error={noteProblem ?? fieldError('note')}

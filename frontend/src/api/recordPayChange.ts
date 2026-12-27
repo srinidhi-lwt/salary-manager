@@ -6,8 +6,10 @@ export type PayChange = {
   reason: ChangeReason
   // The 1st of a month, YYYY-MM-01.
   added_on: string
-  annual_salary: number
-  job_title_id: number
+  // Left out for an RSU grant, which keeps the salary and title.
+  annual_salary?: number
+  job_title_id?: number
+  rsu_amount?: number
   note: string
 }
 

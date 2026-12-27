@@ -32,7 +32,7 @@ describe('Record pay change', () => {
     const form = await openForm()
     expect(within(form).getByTestId('current-pay')).toHaveTextContent('₹25,50,000')
     expect(within(form).getAllByLabelText('Applies from')[0]).toHaveValue('December 2026')
-    expect(within(form).getAllByRole('radio')).toHaveLength(3)
+    expect(within(form).getAllByRole('radio')).toHaveLength(4)
 
     await userEvent.click(within(form).getByRole('button', { name: '+15%' }))
     expect(within(form).getByTestId('pay-change-line')).toHaveTextContent('₹25,50,000 → ₹29,32,500 · +15.0%')
@@ -47,6 +47,26 @@ describe('Record pay change', () => {
     expect(notice).toHaveTextContent('Pay change recorded')
     expect(notice).toHaveTextContent('Ben Harris: ₹25,50,000 → ₹29,32,500 (+15.0%), from 1 Dec 2026.')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('adds RSUs, for a contractor too, and shows what they will hold; the salary stays', async () => {
+    const fetchMock = fakeApi({ ...ben, employee: { ...ben.employee, employment_type: 'contractor' }, pay_change: { ...ben.pay_change!, rsus_held: 90_000 } })
+    const form = await openForm()
+    await userEvent.click(within(form).getByRole('radio', { name: /RSUs/ }))
+    expect(within(form).getByTestId('current-pay')).toHaveTextContent('₹90,000')
+    await userEvent.click(within(form).getAllByLabelText('Applies from')[0])
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['December 2026', 'November 2026', 'October 2026'])
+
+    await userEvent.click(within(form).getByRole('button', { name: 'Save changes' }))
+    expect(within(form).getByText('Enter the RSUs to add')).toBeInTheDocument()
+    expect(posted(fetchMock)).toHaveLength(0)
+
+    await userEvent.type(within(form).getByRole('textbox', { name: 'RSUs to add, by value (INR)' }), '50000')
+    expect(within(form).getByTestId('pay-change-line')).toHaveTextContent('RSUs held: ₹90,000 → ₹1,40,000')
+    await userEvent.click(within(form).getByRole('button', { name: 'Save changes' }))
+
+    expect(JSON.parse(String(posted(fetchMock)[0][1]!.body))).toEqual({ reason: 'rsu_grant', added_on: '2026-12-01', rsu_amount: 50_000, note: '' })
+    expect(await screen.findByRole('alert')).toHaveTextContent('RSUs addedBen Harris: +₹50,000 RSUs, ₹1,40,000 held, from 1 Dec 2026.')
   })
 
   it('turns the box red past +30%, and sends nothing', async () => {

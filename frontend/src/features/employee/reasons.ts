@@ -7,4 +7,5 @@ export const REASONS: Record<SalaryReason, { label: string; color: string; shape
   annual_raise: { label: 'Annual raise', color: '#9c36b5', shape: 'M3 8a5 5 0 1 0 10 0a5 5 0 1 0-10 0' },
   promotion: { label: 'Promotion', color: '#257de0', shape: 'M8 1L15 14H1Z' },
   correction: { label: 'Correction', color: '#00b894', shape: 'M2 2H14V14H2Z' },
+  rsu_grant: { label: 'RSU grant', color: '#e8590c', shape: 'M8 1L15 8L8 15L1 8Z' },
 }

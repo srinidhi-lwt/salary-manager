@@ -31,8 +31,9 @@ export const ben: EmployeeDetails = {
     annual_salary: 2_550_000, currency: 'INR', upcoming_salary: null,
   },
   pay_change: {
-    reasons: ['annual_raise', 'promotion', 'correction'],
+    reasons: ['annual_raise', 'promotion', 'correction', 'rsu_grant'],
     months: ['2027-03-01', '2027-02-01', '2027-01-01', '2026-12-01', '2026-11-01', '2026-10-01'],
+    rsus_held: 0,
     max_change_percent: 30,
     highest_by_month: Object.fromEntries(
       ['2027-03-01', '2027-02-01', '2027-01-01', '2026-12-01', '2026-11-01', '2026-10-01'].map((month) => [month, 3_315_000]),

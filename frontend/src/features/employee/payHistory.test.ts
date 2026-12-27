@@ -42,6 +42,14 @@ describe('paySummary', () => {
     expect(paySummary(lines.slice(0, 3))!.rsus).toBeNull()
   })
 
+  it('takes an RSU grant as RSUs only: the salary was set by the line before it', () => {
+    const last = ben.salary_history.at(-1)!
+    const withGrant = paySummary([...ben.salary_history, { ...last, id: 99, reason: 'rsu_grant', added_on: '2026-12-01', rsu_amount: 10_000 }])!
+
+    expect(withGrant.current.added_on).toBe('2026-04-01')
+    expect(withGrant.rsus).toEqual({ amount: 100_000, grants: 2 })
+  })
+
   it('has nothing to say without any lines', () => {
     expect(paySummary([])).toBeNull()
   })

@@ -48,7 +48,8 @@ function rsusOf(lines: SalaryLine[]): PaySummary['rsus'] {
 // lines: up to today, so nothing upcoming is counted.
 export function paySummary(lines: SalaryLine[], today: Date = new Date()): PaySummary | null {
   if (lines.length === 0) return null
-  const changes = withChanges(lines)
+  // An RSU grant repeats the pay, so it isn't when the salary was set.
+  const changes = withChanges(lines.filter((l) => l.reason !== 'rsu_grant'))
   const current = changes[changes.length - 1]
   const first = changes[0]
 

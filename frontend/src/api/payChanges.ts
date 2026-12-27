@@ -20,6 +20,7 @@ export type PayChangeRow = {
   salary_before: number
   salary_after: number
   percent: number
+  rsu_amount: number | null
   review_cycle: string | null
   recorded_by: string
   note: string | null

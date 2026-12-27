@@ -1,7 +1,7 @@
 import type { Employee } from './employees'
 import { getJson } from './client'
 
-export type SalaryReason = 'joining' | 'annual_raise' | 'promotion' | 'correction'
+export type SalaryReason = 'joining' | 'annual_raise' | 'promotion' | 'correction' | 'rsu_grant'
 
 export type SalaryLine = {
   id: number
@@ -27,7 +27,7 @@ export type SalaryLine = {
   // line; null when none. Never part of annual_salary.
   variable_pay_amount: number | null
   // The RSU grant's value, in the line's currency: on an appraisal cycle
-  // line only; null when none. Never part of annual_salary.
+  // line or an RSU grant; null when none. Never part of annual_salary.
   rsu_amount: number | null
 }
 
@@ -41,7 +41,7 @@ export type PerformanceReview = {
   rated_on: string
 }
 
-export type ChangeReason = 'annual_raise' | 'promotion' | 'correction'
+export type ChangeReason = 'annual_raise' | 'promotion' | 'correction' | 'rsu_grant'
 
 // What the Record pay change form can offer this person, from the server.
 export type PayChangeOptions = {
@@ -50,6 +50,8 @@ export type PayChangeOptions = {
   // The 1st of each month a change can apply from, newest first: 2 months
   // back to 3 ahead, or only an upcoming change's month, to correct it.
   months: string[]
+  // Every RSU grant up to today, added up.
+  rsus_held: number
   max_change_percent: number
   // The most a raise or promotion can be from each month: raises in the 12
   // months before it use up part of the limit.

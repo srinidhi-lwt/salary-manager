@@ -10,12 +10,13 @@ import { sinceChoices } from './sinceChoices'
 const change = (over: Partial<PayChangeRow>): PayChangeRow => ({
   id: 1, employee_id: 7, code: 'ACM-00007', full_name: 'Aarav Joshi', country: 'India', department: 'Sales', reason: 'promotion',
   added_on: '2027-04-01', upcoming: true, title_before: 'Sales Executive', job_title: 'Account Manager', currency: 'INR',
-  salary_before: 906_774.92, salary_after: 1_079_062.15, percent: 19, review_cycle: 'FY 2026–27', recorded_by: 'Meera Iyer', note: null, ...over,
+  salary_before: 906_774.92, salary_after: 1_079_062.15, percent: 19, rsu_amount: null, review_cycle: 'FY 2026–27', recorded_by: 'Meera Iyer', note: null, ...over,
 })
 
 function fakeApi(total = 113) {
   const changes = [change({}), change({ id: 2, full_name: 'Ana Zhang', reason: 'correction', upcoming: false, added_on: '2026-04-01',
-    title_before: 'Account Manager', salary_before: 1_000_000, salary_after: 900_000, percent: -10, note: 'Extra zero' })]
+    title_before: 'Account Manager', salary_before: 1_000_000, salary_after: 900_000, percent: -10, note: 'Extra zero' }),
+    change({ id: 3, full_name: 'Noah Wilson', reason: 'rsu_grant', salary_after: 906_774.92, percent: 0, rsu_amount: 50_000 })]
   const fetchMock = vi.fn(async (url: string) => {
     if (url.startsWith('/api/filter_options')) {
       return Response.json({ countries: [{ code: 'IN', name: 'India', currency: 'INR' }], departments: [{ id: 4, name: 'Sales', job_titles: [] }] })
@@ -41,6 +42,8 @@ describe('Pay changes page', () => {
     const rows = within(await screen.findByRole('table', { name: 'Pay changes' })).getAllByRole('row')
     expect(rows[1]).toHaveTextContent('Aarav JoshiSales · IndiaPromotionAccount Managerwas Sales Executive1 Apr 2027Upcoming₹9,06,774.92₹10,79,062.15+19.0%')
     expect(rows[2]).toHaveTextContent('CorrectionExtra zeroAccount Manager1 Apr 2026₹10,00,000₹9,00,000−10.0%')
+    expect(rows[3]).toHaveTextContent('RSU grant')
+    expect(rows[3]).toHaveTextContent('+₹50,000 RSUs')
     expect(screen.getByRole('link', { name: 'Aarav Joshi' })).toHaveAttribute('href', '/employees/7')
     expect(screen.getByTestId('changes-count')).toHaveTextContent('113 changes')
   })
