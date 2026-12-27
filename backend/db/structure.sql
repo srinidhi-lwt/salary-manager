@@ -251,6 +251,112 @@ ALTER SEQUENCE public.job_titles_id_seq OWNED BY public.job_titles.id;
 
 
 --
+-- Name: performance_reviews; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.performance_reviews (
+    id bigint NOT NULL,
+    review_cycle_id bigint NOT NULL,
+    employee_id bigint NOT NULL,
+    rating_level_id bigint NOT NULL,
+    promoted boolean DEFAULT false NOT NULL,
+    rated_on date NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: performance_reviews_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.performance_reviews_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: performance_reviews_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.performance_reviews_id_seq OWNED BY public.performance_reviews.id;
+
+
+--
+-- Name: rating_levels; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.rating_levels (
+    id bigint NOT NULL,
+    score integer NOT NULL,
+    out_of integer NOT NULL,
+    label character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT score_within_scale CHECK (((score >= 1) AND (score <= out_of)))
+);
+
+
+--
+-- Name: rating_levels_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.rating_levels_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: rating_levels_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.rating_levels_id_seq OWNED BY public.rating_levels.id;
+
+
+--
+-- Name: review_cycles; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.review_cycles (
+    id bigint NOT NULL,
+    name character varying NOT NULL,
+    starts_on date NOT NULL,
+    ends_on date NOT NULL,
+    raise_effective_on date NOT NULL,
+    status character varying DEFAULT 'draft'::character varying NOT NULL,
+    created_by_id bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT dates_in_order CHECK (((starts_on < ends_on) AND (ends_on < raise_effective_on))),
+    CONSTRAINT status_allowed CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'published'::character varying])::text[])))
+);
+
+
+--
+-- Name: review_cycles_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.review_cycles_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: review_cycles_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.review_cycles_id_seq OWNED BY public.review_cycles.id;
+
+
+--
 -- Name: salary_histories_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -340,6 +446,27 @@ ALTER TABLE ONLY public.job_titles ALTER COLUMN id SET DEFAULT nextval('public.j
 
 
 --
+-- Name: performance_reviews id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.performance_reviews ALTER COLUMN id SET DEFAULT nextval('public.performance_reviews_id_seq'::regclass);
+
+
+--
+-- Name: rating_levels id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rating_levels ALTER COLUMN id SET DEFAULT nextval('public.rating_levels_id_seq'::regclass);
+
+
+--
+-- Name: review_cycles id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.review_cycles ALTER COLUMN id SET DEFAULT nextval('public.review_cycles_id_seq'::regclass);
+
+
+--
 -- Name: salary_histories id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -391,6 +518,30 @@ ALTER TABLE ONLY public.employees
 
 ALTER TABLE ONLY public.job_titles
     ADD CONSTRAINT job_titles_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: performance_reviews performance_reviews_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.performance_reviews
+    ADD CONSTRAINT performance_reviews_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: rating_levels rating_levels_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rating_levels
+    ADD CONSTRAINT rating_levels_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: review_cycles review_cycles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.review_cycles
+    ADD CONSTRAINT review_cycles_pkey PRIMARY KEY (id);
 
 
 --
@@ -474,6 +625,55 @@ CREATE UNIQUE INDEX index_job_titles_on_title ON public.job_titles USING btree (
 
 
 --
+-- Name: index_performance_reviews_on_employee_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_performance_reviews_on_employee_id ON public.performance_reviews USING btree (employee_id);
+
+
+--
+-- Name: index_performance_reviews_on_rating_level_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_performance_reviews_on_rating_level_id ON public.performance_reviews USING btree (rating_level_id);
+
+
+--
+-- Name: index_performance_reviews_on_review_cycle_id_and_employee_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_performance_reviews_on_review_cycle_id_and_employee_id ON public.performance_reviews USING btree (review_cycle_id, employee_id);
+
+
+--
+-- Name: index_rating_levels_on_score; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_rating_levels_on_score ON public.rating_levels USING btree (score);
+
+
+--
+-- Name: index_review_cycles_on_created_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_review_cycles_on_created_by_id ON public.review_cycles USING btree (created_by_id);
+
+
+--
+-- Name: index_review_cycles_on_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_review_cycles_on_name ON public.review_cycles USING btree (name);
+
+
+--
+-- Name: index_review_cycles_on_starts_on; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_review_cycles_on_starts_on ON public.review_cycles USING btree (starts_on);
+
+
+--
 -- Name: index_salary_histories_on_country_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -516,10 +716,24 @@ CREATE UNIQUE INDEX index_users_on_email ON public.users USING btree (email);
 
 
 --
+-- Name: performance_reviews append_only_rows; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER append_only_rows BEFORE DELETE OR UPDATE ON public.performance_reviews FOR EACH ROW EXECUTE FUNCTION public.refuse_change();
+
+
+--
 -- Name: salary_histories append_only_rows; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE TRIGGER append_only_rows BEFORE DELETE OR UPDATE ON public.salary_histories FOR EACH ROW EXECUTE FUNCTION public.refuse_change();
+
+
+--
+-- Name: performance_reviews append_only_table; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER append_only_table BEFORE TRUNCATE ON public.performance_reviews FOR EACH STATEMENT EXECUTE FUNCTION public.refuse_change();
 
 
 --
@@ -534,6 +748,22 @@ CREATE TRIGGER append_only_table BEFORE TRUNCATE ON public.salary_histories FOR 
 --
 
 CREATE TRIGGER no_back_dating BEFORE INSERT ON public.salary_histories FOR EACH ROW EXECUTE FUNCTION public.refuse_back_dated_pay();
+
+
+--
+-- Name: performance_reviews fk_rails_1508abd8e5; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.performance_reviews
+    ADD CONSTRAINT fk_rails_1508abd8e5 FOREIGN KEY (review_cycle_id) REFERENCES public.review_cycles(id);
+
+
+--
+-- Name: review_cycles fk_rails_3456e541e1; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.review_cycles
+    ADD CONSTRAINT fk_rails_3456e541e1 FOREIGN KEY (created_by_id) REFERENCES public.users(id);
 
 
 --
@@ -553,11 +783,27 @@ ALTER TABLE ONLY public.salary_histories
 
 
 --
+-- Name: performance_reviews fk_rails_5a077795a8; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.performance_reviews
+    ADD CONSTRAINT fk_rails_5a077795a8 FOREIGN KEY (employee_id) REFERENCES public.employees(id);
+
+
+--
 -- Name: salary_histories fk_rails_898a7f469a; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.salary_histories
     ADD CONSTRAINT fk_rails_898a7f469a FOREIGN KEY (job_title_id) REFERENCES public.job_titles(id);
+
+
+--
+-- Name: performance_reviews fk_rails_99e775a037; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.performance_reviews
+    ADD CONSTRAINT fk_rails_99e775a037 FOREIGN KEY (rating_level_id) REFERENCES public.rating_levels(id);
 
 
 --
@@ -591,6 +837,7 @@ ALTER TABLE ONLY public.employees
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261227102000'),
 ('20261227101000'),
 ('20261227100000'),
 ('20261227094500'),

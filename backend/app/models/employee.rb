@@ -4,6 +4,7 @@ class Employee < ApplicationRecord
 
   belongs_to :country
   has_many :salary_histories, -> { chronological }, dependent: :restrict_with_exception, inverse_of: :employee
+  has_many :performance_reviews, dependent: :restrict_with_exception
   has_one :current_salary, inverse_of: :employee
   # A change recorded ahead of its date.
   has_one :upcoming_salary, -> { where(added_on: Date.current.tomorrow..).order(id: :desc) },
