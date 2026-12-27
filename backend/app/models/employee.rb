@@ -3,6 +3,7 @@ class Employee < ApplicationRecord
   EMPLOYMENT_TYPES = %w[full_time contractor].freeze
 
   belongs_to :country
+  has_many :salary_histories, -> { chronological }, dependent: :restrict_with_exception, inverse_of: :employee
 
   normalizes :email, with: ->(email) { email.strip.downcase }
   normalizes :full_name, with: ->(name) { name.squish }
