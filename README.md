@@ -2,6 +2,8 @@
 
 A web app for an HR Manager to manage pay for 10,000 employees in six countries, and answer how the company pays them.
 
+**Try it:** https://salary-manager-orcin-theta.vercel.app (sample employees only)
+
 ## What you can do
 
 - **Overview**: active employees month by month, and pay by country, department, job and time at ACME
@@ -10,7 +12,7 @@ A web app for an HR Manager to manage pay for 10,000 employees in six countries,
 - **Pay changes**: every raise, promotion and correction, with filters
 - **Download to Excel** from the lists
 
-**No login, on purpose.** There is one user and only made-up data. Login is needed before real salaries go in.
+**No login, on purpose.** There is one user and only made-up data. Anyone with the link can change the sample data. Login is needed before real salaries go in.
 
 ## How it works
 

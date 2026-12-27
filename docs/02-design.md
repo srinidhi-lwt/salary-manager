@@ -67,6 +67,14 @@ An employee's pay today is their latest `salary_histories` line dated today or e
 - RSUs and variable pay are amounts in one country's money, so only a country can set them. Neither is part of the salary. RSUs add to what the employee holds; variable pay is for one year.
 - Set aside for HR, with no line: already has pay from the raise date, no pay recorded, or promoted past the top title.
 
+## Hosting
+
+One container on Vercel, built from the `Dockerfile`, with the database on Supabase. Both are in Mumbai. Secrets live only in Vercel's settings.
+
+- **Deploy:** `vercel deploy --prod` from the repo root. A push to GitHub doesn't deploy.
+- **New tables:** `bin/rails db:migrate`, run from a laptop against Supabase.
+- **After setting up a new Supabase database:** check that its `anon` and `authenticated` roles have no rights to the tables. Supabase gave them back once after the migration had taken them away. Row security kept the data hidden meanwhile.
+
 ## Speed
 
 Measured on a laptop with 10,000 employees and about 45,000 pay lines:
