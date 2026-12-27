@@ -47,12 +47,13 @@ RSpec.describe CycleRoster do
       expect(summary).to include(left_out: { "on_notice" => 0, "too_new" => 1 }, joined_before: Date.new(2026, 10, 1))
     end
 
-    it "leaves out contractors, and counts the ones working on the raise date" do
-      employee(employment_type: "contractor")
-      employee(employment_type: "contractor", last_working_day: Date.new(2027, 3, 31))
+    it "takes contractors too, with the same dates, and never as promoted" do
+      rated_ten = rated(10, promoted: true, employment_type: "contractor")
+      unrated = employee(employment_type: "contractor")
+      employee(employment_type: "contractor", last_working_day: Date.new(2027, 4, 30))
 
-      expect(in_cycle).to be_empty
-      expect(summary[:contractors]).to eq(1)
+      expect(in_cycle).to contain_exactly(rated_ten, unrated)
+      expect(summary).to include(in_cycle: 2, contractors: 2, promoted: 0, not_rated: 1, left_out: { "on_notice" => 1, "too_new" => 0 })
     end
   end
 
@@ -83,6 +84,13 @@ RSpec.describe CycleRoster do
     it "still has everyone who got a raise, unrated employees too" do
       expect(in_cycle).to contain_exactly(rated_one, unrated_one)
       expect(summary).to include(in_cycle: 2, not_rated: 1)
+    end
+
+    it "leaves out contractors when it was published without them" do
+      employee(employment_type: "contractor")
+
+      expect(in_cycle).to contain_exactly(rated_one, unrated_one)
+      expect(summary).to include(in_cycle: 2, contractors: 0)
     end
 
     it "stays the same when someone resigns afterwards" do

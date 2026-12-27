@@ -17,7 +17,7 @@ RSpec.describe "Create an appraisal cycle", type: :request do
     expect(response.parsed_body["review_cycle"]).to include("name" => "FY 2026–27", "starts_on" => "2026-04-01",
                                                             "ends_on" => "2027-03-31", "raise_effective_on" => "2027-04-01",
                                                             "status" => "draft")
-    expect(response.parsed_body["ratings"]).to eq("loaded" => 17, "skipped" => 0)
+    expect(response.parsed_body["ratings"]).to eq("loaded" => 19, "skipped" => 0)
 
     reviews = PerformanceReview.joins(:employee, :rating_level).pluck("employees.full_name", "rating_levels.score", :promoted)
     expect(reviews).to include([ "Jacob Miller", 6, false ], [ "Kavya Iyer", 10, true ])

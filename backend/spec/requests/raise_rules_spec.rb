@@ -79,6 +79,17 @@ RSpec.describe "Raise rules", type: :request do
     expect(response.parsed_body["rule_set"]["overrides"]).to eq([])
   end
 
+  it "counts who each rule is about, with contractors apart: only a raise changes anything for them" do
+    2.times { create(:performance_review, review_cycle: cycle, employee: create(:employee, :with_salary)) }
+    create(:performance_review, review_cycle: cycle, employee: create(:employee, :with_salary, employment_type: "contractor"))
+
+    get "/api/review_cycles/#{cycle.id}/raise_rules"
+
+    expect(response.parsed_body["rated"]).to eq([
+      { "country_id" => india.id, "department_id" => engineering.id, "rating_level_id" => level[9].id, "people" => 3, "contractors" => 1 }
+    ])
+  end
+
   it "offers the previous cycle's rule set to start from" do
     published = create(:review_cycle, :published, created_by: User.first)
     RaiseRuleBatch.create!(review_cycle: published, created_by: User.first).tap do |batch|

@@ -20,7 +20,8 @@ class PerformanceRatingsFile
   end
 
   # Adds the cycle's ratings, all or none. Employees not found here are
-  # skipped and counted.
+  # skipped and counted. A contractor's promotion is ignored: they get the
+  # raise for their rating only.
   def load_into!(cycle)
     levels = RatingLevel.all.index_by(&:score)
     mine = rows.select { |r| r.cycle == cycle.name }
@@ -33,7 +34,7 @@ class PerformanceRatingsFile
         next unless employee
 
         PerformanceReview.create!(review_cycle: cycle, employee:, rating_level: levels.fetch(row.rating),
-                                  promoted: row.promoted, rated_on:)
+                                  promoted: row.promoted && !employee.contractor?, rated_on:)
         loaded += 1
       end
     end

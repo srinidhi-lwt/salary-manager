@@ -41,11 +41,14 @@ module Api
     end
 
     # How many employees each rule is about, by country, department (from
-    # their title today) and rating.
+    # their title today) and rating. Contractors are also counted apart, as
+    # only a raise changes anything for them.
     def rated(cycle)
       CycleRoster.new(cycle).in_cycle.joins(current_salary: :job_title)
-                 .group("employees.country_id", "job_titles.department_id", Arel.sql(CycleRoster::RATING_SQL)).count
-                 .map { |(country_id, department_id, rating_level_id), people| { country_id:, department_id:, rating_level_id:, people: } }
+                 .group("employees.country_id", "job_titles.department_id", Arel.sql(CycleRoster::RATING_SQL))
+                 .pluck("employees.country_id", "job_titles.department_id", Arel.sql(CycleRoster::RATING_SQL), Arel.sql("COUNT(*)"),
+                        Arel.sql("COUNT(*) FILTER (WHERE employees.employment_type = 'contractor')"))
+                 .map { |values| %i[country_id department_id rating_level_id people contractors].zip(values).to_h }
     end
   end
 end

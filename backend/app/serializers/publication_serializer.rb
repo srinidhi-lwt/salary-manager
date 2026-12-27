@@ -72,7 +72,7 @@ class PublicationSerializer
     money = ->(amount) { SalaryHistory.money(amount) }
     {
       employee_id: line.employee.id, full_name: line.employee.full_name, country: line.employee.country.name,
-      department: line.job_title.department.name, score: line.rating_level.score, rated: line.rated, promoted: line.promoted?,
+      department: line.job_title.department.name, score: line.rating_level.score, rated: line.rated, contractor: line.employee.contractor?, promoted: line.promoted?,
       half: line.share != 1, percent: line.percent.to_f, job_title: line.job_title.title, title_before: line.base.job_title.title,
       currency: line.base.currency, salary_before: money[line.base.annual_salary], salary_after: money[line.salary],
       variable_pay: money[line.variable_pay], rsu: money[line.rsu], rsu_held: money[rsus_held[line.employee.id]]

@@ -14,13 +14,26 @@ RSpec.describe PerformanceRatingsFile do
 
   it "rates only people employed in each past cycle, promoting only at 8 or more" do
     rows = described_class.new.rows
-    expect(rows.group_by(&:cycle).transform_values(&:size)).to eq("FY 2023–24" => 16, "FY 2024–25" => 15, "FY 2025–26" => 16,
-                                                                  "FY 2026–27" => 17)
-    # Ava Thompson has no FY 2024–25 rating: he counts as 6.
+    expect(rows.group_by(&:cycle).transform_values(&:size)).to eq("FY 2023–24" => 17, "FY 2024–25" => 17, "FY 2025–26" => 18,
+                                                                  "FY 2026–27" => 19)
+    # Ava Thompson has no FY 2024–25 rating: counts as 6.
     expect(rows.select { |r| r.cycle == "FY 2024–25" }.map(&:full_name)).not_to include("Ava Thompson")
     expect(rows.select(&:promoted).map(&:rating)).to all(be >= 8)
     joined = PlayPeople::LIST.to_h { |p| [ p[:name], p[:joined_on] ] }
     rows.each { |r| expect(joined.fetch(r.full_name)).to be < Date.new(Integer(r.cycle[3, 4]) + 1, 3, 31) }
+  end
+
+  it "ignores a contractor's promotion, and keeps their rating" do
+    [ 8, 9, 10 ].each { |score| create(:rating_level, score:, label: "Rated #{score}") }
+    contractor = create(:employee, employment_type: "contractor")
+    cycle = create(:review_cycle)
+    file = Rails.root.join("tmp/ratings#{ENV['TEST_ENV_NUMBER']}.csv")
+    file.write("cycle,employee_code,full_name,rating,promoted\n#{cycle.name},#{contractor.code},#{contractor.full_name},9,yes\n")
+
+    expect(described_class.new(file).load_into!(cycle)).to eq(loaded: 1, skipped: 0)
+    expect(contractor.performance_reviews.sole).to have_attributes(promoted: false, rating_level: having_attributes(score: 9))
+  ensure
+    file&.delete
   end
 
   it "reads nothing from a missing file" do

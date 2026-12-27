@@ -84,9 +84,10 @@ RSpec.describe SampleData do
       expect(generator.cycles[0..-2].map { |c| c[:status] }.uniq).to eq([ "published" ])
     end
 
-    it "rates full-time people only, once per cycle, while they work here" do
+    it "rates employees once per cycle, while they work here; contractors only from the running cycle, never promoted" do
       expect(reviews).not_to be_empty
-      expect(reviews.map { |r| employees.fetch(r[:employee_id])[:employment_type] }.uniq).to eq([ "full_time" ])
+      contractors = reviews.select { |r| employees.fetch(r[:employee_id])[:employment_type] == "contractor" }
+      expect(contractors.map { |r| r.values_at(:review_cycle_id, :promoted) }.uniq).to eq([ [ generator.cycles.last[:id], false ] ])
       expect(reviews.map { |r| r.values_at(:employee_id, :review_cycle_id) }.uniq.size).to eq(reviews.size)
       reviews.each do |review|
         employee = employees.fetch(review[:employee_id])
@@ -143,7 +144,7 @@ RSpec.describe SampleData do
 
     it "rates them in the running cycle as listed, and promotes only there" do
       in_running = built[2].select { |r| r[:review_cycle_id] == running[:id] }
-      expect(in_running.size).to eq(17)
+      expect(in_running.size).to eq(19)
       by_name = in_running.to_h { |r| [ employees[r[:employee_id] - 1][:full_name], r ] }
       expect(RatingLevel.find(by_name["Jacob Miller"][:rating_level_id]).score).to eq(6)
       expect(by_name.select { |_, r| r[:promoted] }.keys).to match_array([ "Priya Nair", "Kavya Iyer", "Neha Gupta", "Arjun Das" ])

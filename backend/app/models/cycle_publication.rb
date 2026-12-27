@@ -7,6 +7,8 @@
 #   - the raise, plus what a promotion adds if they were promoted. Variable
 #     pay and RSUs are the rule's amounts. Half of each for someone who
 #     joined 6 to 12 months before the raise date;
+#   - a contractor gets the raise only, never a promotion, RSUs or variable
+#     pay, whatever the rule says;
 #   - a promotion moves to the next title in the department;
 #   - a 0% raise still adds a line, so the history shows the cycle covered
 #     them.
@@ -18,10 +20,10 @@ class CyclePublication
                     keyword_init: true) do
     def promoted? = promoted
     def salary = (base.annual_salary * (100 + percent) / 100).round(2)
-    def variable_pay = some((rule.variable_pay_amount * share).round(2))
-    def rsu = some((rule.rsu_amount * share).round(2))
+    def variable_pay = extra((rule.variable_pay_amount * share).round(2))
+    def rsu = extra((rule.rsu_amount * share).round(2))
 
-    def some(amount) = amount.positive? ? amount : nil
+    def extra(amount) = amount.positive? && !employee.contractor? ? amount : nil
   end
 
   # Someone in the cycle who gets no line until HR has looked, and why.
@@ -59,7 +61,7 @@ class CyclePublication
   # by hand meanwhile waits, then follows this one.
   def publish!
     @cycle.with_lock do
-      Employee.where(employment_type: "full_time").order(:id).lock.pluck(:id)
+      Employee.order(:id).lock.pluck(:id)
       @lines = nil
       @problems = []
       next false unless ready?
@@ -80,7 +82,7 @@ class CyclePublication
     people = CycleRoster.new(@cycle).in_cycle.includes(:country)
                        .select("employees.*", "performance_reviews.id AS review_id",
                                "performance_reviews.rating_level_id AS review_rating_level_id",
-                               "performance_reviews.promoted AS review_promoted").to_a
+                               "#{CycleRoster::PROMOTED_SQL} AS review_promoted").to_a
     bases = latest_lines(people.map(&:id))
     rules = RaiseRule.current.where(review_cycle: @cycle)
                      .index_by { |r| [ r.country_id, r.department_id, r.rating_level_id ] }
@@ -91,7 +93,7 @@ class CyclePublication
     people.filter_map do |employee|
       rated = !employee["review_id"].nil?
       level = rated ? levels.fetch(employee["review_rating_level_id"]) : unrated
-      promoted = employee["review_promoted"] || false
+      promoted = employee["review_promoted"]
       line_for(employee, level, promoted, rated, bases[employee.id], rules)
     end
   end

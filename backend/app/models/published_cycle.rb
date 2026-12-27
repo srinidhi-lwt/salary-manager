@@ -43,7 +43,7 @@ class PublishedCycle
   # [employee, the line they had when the cycle was published].
   def without_a_line
     people = CycleRoster.new(@cycle).in_cycle.where.not(id: saved_lines.map(&:employee_id))
-                       .select("employees.*", "performance_reviews.promoted AS review_promoted").includes(:country).to_a
+                       .select("employees.*", "#{CycleRoster::PROMOTED_SQL} AS review_promoted").includes(:country).to_a
     had = SalaryHistory.where(employee_id: people.map(&:id))
     # Pay recorded since publishing says nothing about how it went.
     had = had.where(id: ...saved_lines.first.id) if saved_lines.any?

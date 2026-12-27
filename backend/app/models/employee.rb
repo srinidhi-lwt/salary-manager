@@ -34,6 +34,7 @@ class Employee < ApplicationRecord
   def job_title = current_salary&.job_title
   def department = job_title&.department
 
+  def contractor? = employment_type == "contractor"
   def leaving? = last_working_day.present?
   def exited?(today = Date.current) = leaving? && last_working_day < today
   def on_notice?(today = Date.current) = leaving? && last_working_day >= today

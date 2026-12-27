@@ -27,11 +27,11 @@ RSpec.describe "Publish an appraisal cycle", type: :request do
     body = nil
     expect { body = review }.not_to change(SalaryHistory, :count)
 
-    expect(body["countries"].map { |c| [ c["name"], c["people"] ] }).to eq([ [ "India", 9 ], [ "United States", 6 ] ])
+    expect(body["countries"].map { |c| [ c["name"], c["people"] ] }).to eq([ [ "India", 10 ], [ "United States", 7 ] ])
     expect(body["departments"].map { |d| d["name"] }).to eq(%w[Design Engineering Product Sales])
-    expect(body["departments"].sum { |d| d["people"] }).to eq(9)
+    expect(body["departments"].sum { |d| d["people"] }).to eq(10)
     expect(body).to include("country_id" => india.id, "department_id" => Department.find_by!(name: "Design").id,
-                            "problems" => [], "all_people" => 15, "all_promotions" => 4)
+                            "problems" => [], "all_people" => 17, "all_promotions" => 4)
     expect(body["lines"].map { |l| l["department"] }.uniq).to eq([ "Design" ])
   end
 
@@ -39,7 +39,7 @@ RSpec.describe "Publish an appraisal cycle", type: :request do
     body = review(country_id: india.id, department_id: engineering.id)
 
     expect(body["lines"].map { |l| l["full_name"] }).to eq([ "Aarav Sharma", "Arjun Das", "Sneha Reddy" ])
-    expect(body).to include("all_people" => 15, "people" => 3, "promotions" => 1, "no_raise" => 0)
+    expect(body).to include("all_people" => 17, "people" => 3, "promotions" => 1, "no_raise" => 0)
     expect(body["by_currency"].map { |c| [ c["currency"], c["people"] ] }).to eq([ [ "INR", 3 ] ])
 
     arjun = body["lines"].find { |l| l["full_name"] == "Arjun Das" }
@@ -57,6 +57,14 @@ RSpec.describe "Publish an appraisal cycle", type: :request do
     expect(us).to include("people" => 2, "no_raise" => 1) # Olivia Brown, and Jacob Miller at 0%
     jacob = us["lines"].find { |l| l["full_name"] == "Jacob Miller" }
     expect(jacob).to include("percent" => 0.0, "salary_after" => jacob["salary_before"], "promoted" => false)
+  end
+
+  it "marks contractors, who get the raise only" do
+    body = review(country_id: Country.find_by!(code: "US").id, department_id: engineering.id)
+
+    noah = body["lines"].find { |l| l["full_name"] == "Noah Wilson" } # rated 10, like Sophia Davis, who gets both
+    expect(noah).to include("contractor" => true, "score" => 10, "percent" => 18.0, "rsu" => nil, "variable_pay" => nil)
+    expect(body["lines"].reject { |l| l["contractor"] }.map { |l| l["full_name"] }).to eq([ "Emily Carter", "Michael Johnson" ])
   end
 
   it "pages the lines, 50 at a time" do
@@ -89,11 +97,11 @@ RSpec.describe "Publish an appraisal cycle", type: :request do
     six = SampleData.past_default.find { |d| d[:rating_level_id] == RatingLevel.find_by!(score: 6).id }
     expect(line).to include("score" => 6, "rated" => false, "promoted" => false, "percent" => six[:raise_percent].to_f)
     expect(line["salary_after"]).to eq((base.annual_salary * (100 + six[:raise_percent]) / 100).round(2).to_f)
-    expect(body).to include("not_rated" => 1, "all_people" => 16)
+    expect(body).to include("not_rated" => 1, "all_people" => 18)
   end
 
   it "publishes: adds the lines and marks the cycle published; a second try is refused" do
-    expect { post "/api/review_cycles/#{cycle.id}/publish" }.to change(SalaryHistory, :count).by(15)
+    expect { post "/api/review_cycles/#{cycle.id}/publish" }.to change(SalaryHistory, :count).by(17)
     expect(response).to have_http_status(:created)
     expect(response.parsed_body["review_cycle"]).to include("status" => "published")
 
@@ -108,14 +116,14 @@ RSpec.describe "Publish an appraisal cycle", type: :request do
                             added_on: cycle.raise_effective_on, reason: "annual_raise")
 
     travel_to(Time.zone.local(2026, 12, 25, 10)) do
-      expect(review).to include("months_early" => 3, "all_people" => 14, "problems" => [], "set_aside" => [
+      expect(review).to include("months_early" => 3, "all_people" => 16, "problems" => [], "set_aside" => [
         { "employee_id" => aarav.id, "full_name" => "Aarav Sharma", "reason" => "Already has pay from 1 Apr 2027" }
       ])
     end
     travel_to(Time.zone.local(2027, 3, 2, 10)) { expect(review["months_early"]).to eq(0) }
 
     post "/api/review_cycles/#{cycle.id}/publish"
-    expect(response.parsed_body).to include("published" => 14, "set_aside" => 1)
+    expect(response.parsed_body).to include("published" => 16, "set_aside" => 1)
   end
 
   it "says nothing was saved when publishing fails part way" do

@@ -4,8 +4,9 @@
 #   - full raises, and four promotions (ratings 8 to 10);
 #   - half a raise: Arjun Das joined 6 to 12 months before;
 #   - the lowest rating, once in each country;
-#   - left out: two contractors, one on notice, one who joined under 6
-#     months before, one who has left.
+#   - two contractors, rated 10 and 8: the raise only;
+#   - left out: one on notice, one who joined under 6 months before, one
+#     who has left.
 # Nobody was promoted in earlier cycles, so there is always a title above.
 module PlayPeople
   # Two cycles: FY 2025–26, published, and FY 2026–27, the draft to try.
@@ -29,7 +30,8 @@ module PlayPeople
     { name: "Emily Carter", country: "US", department: "Engineering", level: 2, salary: 105_000, joined_on: "2020-03-09", rating: 8 },
     { name: "Jacob Miller", country: "US", department: "Sales", level: 1, salary: 72_000, joined_on: "2021-10-04", rating: 6 },
     { name: "Olivia Brown", country: "US", department: "Sales", level: 2, salary: 80_000, joined_on: "2022-05-16", rating: 9 },
-    { name: "Noah Wilson", country: "US", department: "Engineering", level: 2, salary: 100_000, joined_on: "2023-01-09", contractor: true },
+    { name: "Noah Wilson", country: "US", department: "Engineering", level: 2, salary: 100_000, joined_on: "2023-01-09", contractor: true,
+      rating: 10 },
     { name: "Ananya Rao", country: "IN", department: "Product", level: 1, salary: 1_000_000, joined_on: "2020-11-02", rating: 7 },
     { name: "Sophia Davis", country: "US", department: "Design", level: 2, salary: 95_000, joined_on: "2021-03-15", rating: 10 },
     { name: "Vikram Singh", country: "IN", department: "Engineering", level: 2, salary: 1_600_000, joined_on: "2019-07-01", rating: 8,
@@ -42,6 +44,7 @@ module PlayPeople
     { name: "James Anderson", country: "US", department: "Engineering", level: 1, salary: 90_000, joined_on: "2022-03-07",
       last_working_day: "2026-06-30" },
     { name: "Sneha Reddy", country: "IN", department: "Engineering", level: 2, salary: 1_500_000, joined_on: "2020-05-11", rating: 9 },
-    { name: "Rahul Verma", country: "IN", department: "Product", level: 1, salary: 900_000, joined_on: "2024-02-05", contractor: true }
+    { name: "Rahul Verma", country: "IN", department: "Product", level: 1, salary: 900_000, joined_on: "2024-02-05", contractor: true,
+      rating: 8 }
   ].map { |person| person.merge(joined_on: Date.iso8601(person[:joined_on]), last_working_day: person[:last_working_day] && Date.iso8601(person[:last_working_day])) }.freeze
 end

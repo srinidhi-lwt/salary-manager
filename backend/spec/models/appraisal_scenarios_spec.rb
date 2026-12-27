@@ -72,7 +72,14 @@ RSpec.describe "Appraisal scenarios" do
     expect(got("Arjun Das")).to eq([ 14.0, 200_000.0, 150_000.0 ])
   end
 
-  it "H · on notice (leaving within 60 days of the raise date), joined under 6 months before, left, or a contractor: nothing" do
-    [ "Vikram Singh", "Daniel Garcia", "James Anderson", "Noah Wilson", "Rahul Verma" ].each { |name| expect(new_line(name)).to be_nil }
+  it "I · contractors rated 10 and 8: the raise only, though override 2 gives rated 10 in the United States RSUs and variable pay" do
+    { "Noah Wilson" => 22.0, "Rahul Verma" => 11.0 }.each do |name, raise|
+      expect([ name, got(name) ]).to eq([ name, [ raise, nil, nil ] ])
+      expect(new_line(name)).to have_attributes(reason: "annual_raise", job_title: before(name).job_title)
+    end
+  end
+
+  it "H · on notice (leaving within 60 days of the raise date), joined under 6 months before, or left: nothing" do
+    [ "Vikram Singh", "Daniel Garcia", "James Anderson" ].each { |name| expect(new_line(name)).to be_nil }
   end
 end

@@ -30,9 +30,9 @@ RSpec.describe CyclePublication do
   it "adds one exact line per person in the cycle, dated the raise date, and publishes the cycle" do
     apply_last_years_rules
     preview = publication
-    expect(preview.lines.size).to eq(15)
+    expect(preview.lines.size).to eq(17)
 
-    expect { expect(publication.publish!).to be(true) }.to change(SalaryHistory, :count).by(15)
+    expect { expect(publication.publish!).to be(true) }.to change(SalaryHistory, :count).by(17)
     expect(cycle.reload.status).to eq("published")
 
     aarav = latest("Aarav Sharma")
@@ -56,7 +56,7 @@ RSpec.describe CyclePublication do
     expect(first_tab.publish!).to be(true)
     expect { expect(second_tab.publish!).to be(false) }.not_to change(SalaryHistory, :count)
     expect(second_tab.problems).to eq([ "FY 2026–27 is already published" ])
-    expect(SalaryHistory.where(review_cycle: cycle).count).to eq(15)
+    expect(SalaryHistory.where(review_cycle: cycle).count).to eq(17)
   end
 
   it "waits for a raise typed by hand meanwhile, and builds on it" do
@@ -114,7 +114,7 @@ RSpec.describe CyclePublication do
                             reason: "correction", note: "Wrong title")
 
     expect(publication.set_aside.map(&:reason)).to eq([ "Promoted, but already #{top.title}, the top title" ])
-    expect(publication.lines.size).to eq(14)
+    expect(publication.lines.size).to eq(16)
   end
 
   it "adds a line for a 0% raise too, with the same salary, before and after publishing" do
@@ -128,6 +128,22 @@ RSpec.describe CyclePublication do
     published = PublishedCycle.new(cycle.reload)
     expect(published.lines.find { |l| l.employee == person["Jacob Miller"] }.percent).to eq(0)
     expect(published.set_aside).to be_empty
+  end
+
+  it "gives a contractor the raise of their country and department only, even when marked as promoted" do
+    top = { rating_level_ids: [ level[10].id ], country_ids: [ Country.find_by!(code: "IN").id ] }
+    engineering = Department.find_by!(name: "Engineering")
+    overrides = [ top.merge(department_ids: [ engineering.id ], raise_percent: 25, promotion_extra_percent: 10),
+                  top.merge(department_ids: [], variable_pay_amount: 500_000, rsu_amount: 200_000) ]
+    expect(RaiseRuleSet.new(review_cycle: cycle, user: hr, default: SampleData.past_default, overrides:).save).to be(true)
+    title = JobTitle.find_by!(department: engineering, level: 1)
+    zoya = create(:employee, :with_salary, full_name: "Zoya Khan", employment_type: "contractor", country: Country.find_by!(code: "IN"),
+                                           joined_on: Date.new(2020, 1, 1), job_title: title, annual_salary: 1_000_000)
+    create(:performance_review, employee: zoya, review_cycle: cycle, rating_level: level[10], promoted: true)
+    publication.publish!
+
+    expect(latest("Zoya Khan")).to have_attributes(annual_salary: 1_250_000, reason: "annual_raise", job_title: title, review_cycle: cycle,
+                                                   variable_pay_amount: nil, rsu_amount: nil)
   end
 
   it "still moves a promoted person to the next title when the raise is 0%" do

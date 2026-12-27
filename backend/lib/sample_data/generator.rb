@@ -17,6 +17,8 @@ module SampleData
       @recorder_ids = User.order(:id).pluck(:id).presence or raise "Load the users first: ReferenceData.load!"
       # Its own sequence, so who recorded a line never changes the numbers.
       @recorder_random = Random.new(random.seed + 1)
+      # The same for contractors' ratings.
+      @contractor_random = Random.new(random.seed + 2)
       @rating_ids = RatingLevel.pluck(:score, :id).to_h.presence or raise "Load the rating levels first: ReferenceData.load!"
       @cycles = build_cycles
     end
@@ -173,8 +175,8 @@ module SampleData
     #   - full-time employees are rated, and promoted now and then (rated 8+);
     #   - a published cycle gives them the raise for their rating on 1 April
     #     (half in their first year; none under 6 months or on notice);
-    #   - contractors aren't in cycles: their yearly renewal is a plain
-    #     annual raise;
+    #   - contractors are in cycles from the running one on. Before it, their
+    #     yearly renewal was a plain annual raise;
     #   - now and then a mid-year raise to keep someone, and a rare typing
     #     mistake fixed two days later; both are corrections.
     # Returns [salary history rows, performance review rows].
@@ -207,6 +209,9 @@ module SampleData
           if published && settled
             new_salary = exact(salary * @random.rand(1.03..1.11))
             salary = add_raise(events, raise_on, level, salary, new_salary, country, last_day, nil, [])
+          elsif cycle[:status] == "draft"
+            score = person ? person[:rating] : weighted(RATING_WEIGHTS, @contractor_random)
+            reviews << review(cycle, employee, score, false)
           end
         else
           promoted = level < @max_level.fetch(department) && !on_notice &&
@@ -216,10 +221,7 @@ module SampleData
           # promotions before it.
           promoted, score = person[:promoted] || false, person[:rating] if person && cycle[:status] == "draft"
           promoted = false if person && cycle[:status] == "published"
-          reviews << {
-            review_cycle_id: cycle[:id], employee_id: employee[:id], rating_level_id: @rating_ids.fetch(score),
-            promoted:, rated_on:, created_at: rated_on.to_time.change(hour: 10)
-          }
+          reviews << review(cycle, employee, score, promoted)
 
           if published && settled && !on_notice
             percent = PAST_RAISE_PERCENT.fetch(score) + (promoted ? PROMOTION_EXTRA_PERCENT : 0)
@@ -249,6 +251,12 @@ module SampleData
       end
 
       [ to_lines(employee, country, department, events), reviews ]
+    end
+
+    def review(cycle, employee, score, promoted)
+      rated_on = rated_on(cycle)
+      { review_cycle_id: cycle[:id], employee_id: employee[:id], rating_level_id: @rating_ids.fetch(score),
+        promoted:, rated_on:, created_at: rated_on.to_time.change(hour: 10) }
     end
 
     # An annual raise line (rarely mistyped with an extra zero and fixed by
@@ -311,8 +319,8 @@ module SampleData
       ((amount / step).round * step).to_i
     end
 
-    def weighted(weights)
-      target = @random.rand * weights.values.sum
+    def weighted(weights, random = @random)
+      target = random.rand * weights.values.sum
       weights.each { |key, weight| return key if (target -= weight) <= 0 }
       weights.keys.last
     end
