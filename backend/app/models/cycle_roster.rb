@@ -30,7 +30,7 @@ class CycleRoster
                        "(employees.joined_on <= :raise_on AND COALESCE(employees.last_working_day, :raise_on) >= :raise_on)"))
   end
 
-  def in_cycle = everyone.where("#{place_sql} = 'in_cycle'")
+  def in_cycle = everyone.where(Arel.sql(place_sql).eq("in_cycle"))
 
   # The counts for the cycle's page.
   def summary

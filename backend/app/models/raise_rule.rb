@@ -5,8 +5,6 @@
 class RaiseRule < ApplicationRecord
   include AppendOnly
 
-  COMBINATION = %i[review_cycle_id country_id department_id rating_level_id].freeze
-
   belongs_to :review_cycle
   belongs_to :country
   belongs_to :department
@@ -22,10 +20,13 @@ class RaiseRule < ApplicationRecord
 
   # The rule in force for each combination: its latest row.
   scope :current, lambda {
-    where.not(
-      RaiseRule.from("raise_rules later").where(
-        COMBINATION.map { |c| "later.#{c} = raise_rules.#{c}" }.join(" AND ") + " AND later.id > raise_rules.id"
-      ).select("1").arel.exists
-    )
+    where(<<~SQL.squish)
+      NOT EXISTS (
+        SELECT 1 FROM raise_rules later
+        WHERE later.review_cycle_id = raise_rules.review_cycle_id AND later.country_id = raise_rules.country_id
+          AND later.department_id = raise_rules.department_id AND later.rating_level_id = raise_rules.rating_level_id
+          AND later.id > raise_rules.id
+      )
+    SQL
   }
 end

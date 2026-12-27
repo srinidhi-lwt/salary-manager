@@ -52,23 +52,15 @@ class EmployeeSearch
     end
   end
 
-  # Years at ACME are counted to today, or to the last working day once it
-  # has passed.
+  # Joined this many years or more before today, or before the last working
+  # day once it has passed.
+  FULL_YEARS = "employees.joined_on <= CAST(LEAST(COALESCE(employees.last_working_day, :today), :today) - make_interval(years => :years) AS date)".freeze
+
   def by_tenure(scope)
-    tenure = text(:tenure)
+    return scope.where.not(FULL_YEARS, today:, years: 1) if text(:tenure) == "under_1"
 
-    if tenure == "under_1"
-      scope.where("employees.joined_on > #{years_before_end(1)}")
-    elsif (years = TENURE_YEARS[tenure])
-      scope.where("employees.joined_on <= #{years_before_end(years)}")
-    else
-      scope
-    end
-  end
-
-  def years_before_end(years)
-    today_sql = "CAST(#{Employee.connection.quote(today.iso8601)} AS date)"
-    "CAST(LEAST(COALESCE(employees.last_working_day, #{today_sql}), #{today_sql}) - INTERVAL '#{Integer(years)} years' AS date)"
+    years = TENURE_YEARS[text(:tenure)]
+    years ? scope.where(FULL_YEARS, today:, years:) : scope
   end
 
   # Digits or an ACM- code find that one employee; anything else matches
