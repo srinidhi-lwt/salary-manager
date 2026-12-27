@@ -87,9 +87,9 @@ describe('OverviewPage', () => {
     fakeApi()
     renderWithProviders(<OverviewPage />)
 
-    expect(await screen.findByRole('heading', { name: 'Average pay/year by job role · Engineering, India' })).toBeInTheDocument()
-    expect(bars('Average pay/year by job role')).toEqual(['Software Engineer 645 employees₹9.8 lakh', 'Engineering Director 1 employee₹46.1 lakh'])
-    expect(bars('Average pay/year by time at ACME')).toEqual(['Under 1 year 661 employees₹9.3 lakh', '10 or more years 0 employees—'])
+    expect(await screen.findByRole('heading', { name: 'Average pay / year by job role · Engineering, India' })).toBeInTheDocument()
+    expect(bars('Average pay / year by job role')).toEqual(['Software Engineer 645 employees₹9.8 lakh', 'Engineering Director 1 employee₹46.1 lakh'])
+    expect(bars('Average pay / year by time at ACME')).toEqual(['Under 1 year 661 employees₹9.3 lakh', '10 or more years 0 employees—'])
   })
 
   it('switches to departments, and a department shows its jobs', async () => {
@@ -104,7 +104,7 @@ describe('OverviewPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Sales' }))
     expect(screen.getByRole('button', { name: 'Sales' })).toHaveAttribute('aria-pressed', 'true')
-    expect(bars('Average pay/year by job role')).toEqual(['Sales Executive 229 employees₹8.7 lakh'])
+    expect(bars('Average pay / year by job role')).toEqual(['Sales Executive 229 employees₹8.7 lakh'])
   })
 
   it('opens a country’s departments when it is clicked, and keeps that in the address', async () => {
@@ -117,7 +117,7 @@ describe('OverviewPage', () => {
     expect(window.location.search).toBe('?country=US&by=department')
 
     await userEvent.click(within(screen.getByRole('group', { name: 'Country' })).getByRole('button', { name: 'India' }))
-    expect(await screen.findByRole('heading', { name: 'Average pay/year by job role · Engineering, India' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Average pay / year by job role · Engineering, India' })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('radio', { name: 'By country' }))
     expect(window.location.search).toBe('?country=IN')
@@ -132,7 +132,7 @@ describe('OverviewPage', () => {
 
     window.history.replaceState(null, '', '/overview?country=XX')
     renderWithProviders(<OverviewPage />)
-    expect(await screen.findByRole('heading', { name: 'Average pay/year by time at ACME · India' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Average pay / year by time at ACME · India' })).toBeInTheDocument()
   })
 
   it('downloads every country in one file', async () => {
