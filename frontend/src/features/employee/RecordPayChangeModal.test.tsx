@@ -49,8 +49,8 @@ describe('Record pay change', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
-  it('adds RSUs, for a contractor too, and shows what they will hold; the salary stays', async () => {
-    const fetchMock = fakeApi({ ...ben, employee: { ...ben.employee, employment_type: 'contractor' }, pay_change: { ...ben.pay_change!, rsus_held: 90_000 } })
+  it('adds RSUs and shows what the employee will hold; the salary stays', async () => {
+    const fetchMock = fakeApi({ ...ben, pay_change: { ...ben.pay_change!, rsus_held: 90_000 } })
     const form = await openForm()
     await userEvent.click(within(form).getByRole('radio', { name: /RSUs/ }))
     expect(within(form).getByTestId('current-pay')).toHaveTextContent('₹90,000')
@@ -67,6 +67,16 @@ describe('Record pay change', () => {
 
     expect(JSON.parse(String(posted(fetchMock)[0][1]!.body))).toEqual({ reason: 'rsu_grant', added_on: '2026-12-01', rsu_amount: 50_000, note: '' })
     expect(await screen.findByRole('alert')).toHaveTextContent('RSUs addedBen Harris: +₹50,000 RSUs, ₹1,40,000 held, from 1 Dec 2026.')
+  })
+
+  it('offers a contractor only a raise or a correction', async () => {
+    fakeApi({
+      ...ben,
+      employee: { ...ben.employee, employment_type: 'contractor' },
+      pay_change: { ...ben.pay_change!, reasons: ['annual_raise', 'correction'] },
+    })
+    const form = await openForm()
+    expect(within(form).getAllByRole('radio').map((r) => r.textContent)).toEqual([expect.stringMatching(/^Annual raise/), expect.stringMatching(/^Correction/)])
   })
 
   it('adds variable pay, shows what the last 12 months come to; the salary stays', async () => {

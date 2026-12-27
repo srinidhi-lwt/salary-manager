@@ -25,8 +25,7 @@ RSpec.describe "Record pay change API", type: :request do
     expect(employee.salary_histories.last).to have_attributes(reason: "promotion", added_on: this_month, recorded_by: meera)
   end
 
-  it "adds RSUs by hand, for a contractor too: the salary, title and job stay, and what they hold adds up" do
-    employee.update!(employment_type: "contractor")
+  it "adds RSUs by hand: the salary, title and job stay, and what they hold adds up" do
     [ 100_000, 50_000.5 ].each { |rsus| record(reason: "rsu_grant", added_on: this_month.iso8601, rsu_amount: rsus, note: "Key project") }
 
     expect(response).to have_http_status(:created)
@@ -40,8 +39,7 @@ RSpec.describe "Record pay change API", type: :request do
     expect(body["salary_history"].map { |line| line["is_current"] }).to eq([ true, false, false ])
   end
 
-  it "gives variable pay by hand, for a contractor too: the salary stays, and the last 12 months add up" do
-    employee.update!(employment_type: "contractor")
+  it "gives variable pay by hand: the salary stays, and the last 12 months add up" do
     # One more line from over a year ago, which no longer counts.
     early = create(:employee, joined_on: joined << 24)
     create(:salary_history, employee: early, reason: "joining", job_title: manager, added_on: joined << 24, variable_pay_amount: 70_000)
@@ -55,6 +53,23 @@ RSpec.describe "Record pay change API", type: :request do
 
     expect(employee.salary_histories.chronological.last)
       .to have_attributes(reason: "variable_pay", annual_salary: 940_000, job_title: manager, variable_pay_amount: 40_000.5, rsu_amount: nil)
+  end
+
+  it "only ever gives a contractor a raise: no promotion, RSUs or variable pay, even when asked for directly" do
+    employee.update!(employment_type: "contractor")
+    get "/api/employees/#{employee.id}"
+    expect(response.parsed_body["pay_change"]["reasons"]).to eq(%w[annual_raise correction])
+
+    [ { reason: "promotion", annual_salary: 1_000_000, job_title_id: head.id }, { reason: "rsu_grant", rsu_amount: 1_000 },
+      { reason: "variable_pay", variable_pay_amount: 1_000 } ].each do |change|
+      record(added_on: this_month.iso8601, **change)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body["field_errors"]).to eq("reason" => [ "Reason can't be this for a contractor: they only get raises" ])
+    end
+    expect(employee.salary_histories.count).to eq(1)
+
+    record(reason: "annual_raise", added_on: this_month.iso8601, annual_salary: 1_000_000)
+    expect(response).to have_http_status(:created)
   end
 
   it "refuses variable pay that is missing, not above 0, finer than a cent or ahead" do

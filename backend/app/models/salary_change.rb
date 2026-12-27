@@ -11,11 +11,14 @@
 #   - A promotion moves to a higher title in the same department.
 #   - RSUs and variable pay leave the salary and title as they are. They
 #     start this month or before: they are given, not planned.
+#   - A contractor only gets raises: never a promotion, RSUs or variable pay.
 class SalaryChange
   include ActiveModel::Model
   include ActiveModel::Attributes
 
   REASONS = %w[annual_raise promotion correction rsu_grant variable_pay].freeze
+  # A correction only fixes a mistake.
+  CONTRACTOR_REASONS = %w[annual_raise correction].freeze
   EXTRAS = SalaryHistory::EXTRAS
   # What the rsu_amount and variable_pay_amount columns hold.
   MOST_EXTRA = 10**12
@@ -40,6 +43,7 @@ class SalaryChange
     validates field, numericality: { greater_than: 0, less_than: MOST_EXTRA }, if: -> { reason == given_as }
   end
   validates :note, presence: { message: "is needed for a correction" }, if: :correction?
+  validate :contractors_only_get_raises, if: -> { employee&.contractor? && reason.in?(REASONS) }
   validate :follows_the_rules, if: -> { employee && added_on && (annual_salary || extra?) && reason.in?(REASONS) }
 
   # What the form can offer an employee.
@@ -49,6 +53,7 @@ class SalaryChange
     def reasons_for(employee, today: Date.current)
       upcoming = latest_line(employee)&.added_on&.after?(today)
       return %w[correction] if employee.leaving? || upcoming
+      return CONTRACTOR_REASONS if employee.contractor?
 
       months_for(employee, today:).any? { |month| month <= today } ? REASONS : REASONS - EXTRAS.keys
     end
@@ -105,6 +110,10 @@ class SalaryChange
   # The one amount an extra gives, by its column: { rsu_amount: 50_000 }.
   def extra = extra? ? { EXTRAS[reason] => public_send(EXTRAS[reason]) } : {}
   def new_job_title = extra? ? latest.job_title : job_title || latest.job_title
+
+  def contractors_only_get_raises
+    errors.add(:reason, "can't be this for a contractor: they only get raises") unless reason.in?(CONTRACTOR_REASONS)
+  end
 
   def follows_the_rules
     if latest.nil?

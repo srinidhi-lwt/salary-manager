@@ -58,12 +58,12 @@ An employee's pay today is their latest `salary_histories` line dated today or e
 - Raises and promotions can add up to 30% in any 12 months. Appraisal raises don't count. A raise that was corrected counts as corrected.
 - A correction is within 30% either way, needs a note, and is the only way pay goes down.
 - Once a last working day is known, or while a change is upcoming, only a correction is allowed.
-- RSUs and variable pay can be added by hand to any employee, contractors too, from this month or up to 2 back. The salary stays the same. Once saved, neither can be taken back.
+- RSUs and variable pay can be added by hand to any full-time employee, from this month or up to 2 back. The salary stays the same. Once saved, neither can be taken back.
 
 **Appraisal cycles**
 - Run April to March, are published oldest first, and raise pay from the next 1 April.
 - No rating counts as 6. A promotion needs 8 or more.
-- Contractors get the raise for their rating, country and department, never a promotion, RSUs or variable pay, whatever the ratings file or a rule says. Cycles published before this change stay without them.
+- Contractors only ever get a raise, from a cycle or by hand: never a promotion, RSUs or variable pay, whatever the ratings file or a rule says. Cycles published before this change stay without them.
 - Joined 6 to 12 months before the raise: half. Under 6 months, or leaving within 60 days after it: not in the cycle.
 - The default sets the raise and promotion % per rating. A country can change it, and overrides there change it for some departments. The last override wins.
 - RSUs and variable pay are amounts in one country's money, so only a country can set them. Neither is part of the salary. RSUs add to what the employee holds; variable pay is for one year.
