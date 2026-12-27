@@ -10,7 +10,8 @@ export default defineConfig({
   // One at a time: every test starts by resetting the one database.
   workers: 1,
   fullyParallel: false,
-  timeout: 15_000,
+  // Enough for a watched test too: its pauses count towards the limit.
+  timeout: 30_000,
   forbidOnly: !!process.env.CI,
   // A test that only passes the second time is broken.
   retries: 0,
