@@ -20,7 +20,7 @@ All employees are made up.
 
 ### Once a year: the appraisal cycle
 
-**1. Who is considered.** Ratings arrive, and the app works out who is in this year's cycle. Contractors are not: they have no rating, and their contract sets their pay.
+**1. Who is considered.** Ratings arrive, and the app works out who is in this year's cycle. Contractors are in it too, but get the raise only: no promotion, RSUs or variable pay.
 
 ![Cycle page with counts of employees in the cycle, promoted, left out and contractors](docs/images/who-is-in-the-cycle.png)
 

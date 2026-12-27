@@ -2,7 +2,7 @@ import { Alert, Button, Group, MultiSelect, Paper, Select, Stack, Text, Title } 
 import { useState } from 'react'
 
 import type { Country, OverrideLine, RaiseRulesPage, RuleSet } from '../../api/raiseRules'
-import type { OverrideDraft } from './ruleSet'
+import type { OverrideDraft, People } from './ruleSet'
 import {
   andList,
   clashes,
@@ -28,7 +28,7 @@ type Props = {
   // The country whose tab this is; its lists hold only that country.
   country: Country
   lists: Lists
-  people: Map<string, number>
+  people: People
   // The country's rules as they stand on screen, before this override.
   set: RuleSet
   // The override being changed, or null for a new one.

@@ -61,7 +61,8 @@ An employee's pay today is their latest `salary_histories` line dated today or e
 
 **Appraisal cycles**
 - Run April to March, are published oldest first, and raise pay from the next 1 April.
-- Cover full-time employees. No rating counts as 6. A promotion needs 8 or more.
+- No rating counts as 6. A promotion needs 8 or more.
+- Contractors get the raise for their rating, country and department, never a promotion, RSUs or variable pay, whatever the ratings file or a rule says. Cycles published before this change stay without them.
 - Joined 6 to 12 months before the raise: half. Under 6 months, or leaving within 60 days after it: not in the cycle.
 - The default sets the raise and promotion % per rating. A country can change it, and overrides there change it for some departments. The last override wins.
 - RSUs and variable pay are amounts in one country's money, so only a country can set them. Neither is part of the salary. RSUs add to what the employee holds; variable pay is for one year.

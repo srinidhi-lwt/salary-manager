@@ -67,7 +67,7 @@ function CycleDetails({ page }: { page: Page }) {
         <Stat label="In this cycle" value={count(roster.in_cycle)} note={`of ${count(roster.rated)} rated${roster.not_rated > 0 ? ` · ${count(roster.not_rated)} not rated, counted as ${NOT_RATED_SCORE}` : ''}`} strong />
         <Stat label="Promoted" value={count(roster.promoted)} note="in the cycle, rated 8 or more" />
         <Stat label="Left out" value={count(leftOut)} note="on notice or joined recently" />
-        <Stat label="Contractors" value={count(roster.contractors)} note="not rated, so not in a cycle" />
+        <Stat label="Contractors" value={count(roster.contractors)} note="in this cycle · raise only" />
       </SimpleGrid>
 
       <Paper withBorder radius="md" p="lg">

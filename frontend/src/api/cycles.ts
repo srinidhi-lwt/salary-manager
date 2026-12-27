@@ -1,7 +1,7 @@
 import { getJson, postJson } from './client'
 import type { ReviewCycle } from './raiseRules'
 
-// In a draft cycle, full-time people with no rating from their manager
+// In a draft cycle, people with no rating from their manager
 // count as rated 6, not promoted (CycleRoster::DEFAULT_SCORE on the server).
 export const NOT_RATED_SCORE = 6
 // People leaving within this many days after the raise date get no raise
@@ -20,7 +20,7 @@ export type Roster = {
   // Employees in the cycle who were promoted.
   promoted: number
   left_out: { on_notice: number; too_new: number }
-  // Contractors working on the raise date: not reviewed, so not in it.
+  // Contractors in the cycle: they get the raise only.
   contractors: number
   // Joined after this date: too new for the cycle.
   joined_before: string
@@ -54,6 +54,8 @@ export type PublicationLine = {
   // False: no rating from the manager, so counted as 6.
   rated: boolean
   promoted: boolean
+  // Gets the raise only: never a promotion, RSUs or variable pay.
+  contractor: boolean
   // Joined 6 to 12 months before the raise: half of everything.
   half: boolean
   percent: number

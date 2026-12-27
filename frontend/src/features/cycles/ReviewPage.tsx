@@ -255,6 +255,11 @@ function Body({ data, pick, onPick, loading, draft }: BodyProps) {
                     <Text size="sm" c="dimmed">
                       {line.title_before}
                     </Text>
+                    {line.contractor && (
+                      <Text size="xs" fw={600} c="orange.9" lh={1.3}>
+                        Contractor: raise only
+                      </Text>
+                    )}
                   </Table.Td>
                   <Table.Td>
                     <Stack gap={4} align="flex-start">

@@ -69,7 +69,7 @@ export type EmployeeDetails = {
   pay_change: PayChangeOptions | null
   // Oldest first, exactly as recorded.
   salary_history: SalaryLine[]
-  // Newest first; none for contractors.
+  // Newest first.
   performance_reviews: PerformanceReview[]
 }
 

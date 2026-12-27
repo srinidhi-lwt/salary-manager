@@ -25,6 +25,7 @@ export function CycleNotes({ cycle }: { cycle: Pick<ReviewCycle, 'starts_on' | '
     { text: `Employees who joined after ${formatDate(sixMonthsBefore(cycle.raise_effective_on))}, less than 6 months before the raise, are not applicable for this appraisal cycle.` },
     { text: 'The default applies to every country and department. A country\'s tab changes it for that country, and a rule override there changes it for some; a later override wins where they overlap.' },
     { text: 'The promotion % is added only for employees who are promoted.' },
+    { text: 'Contractors get the raise for their rating, country and department. They never get a promotion, variable pay or RSUs.' },
     { text: 'Employees who joined 6 to 12 months before the raise get half of everything: raise, promotion, variable pay and RSUs.' },
     { text: 'Variable pay is a fixed amount in one country\'s money, set by a rule override in that country\'s tab. It is paid once and never added to the salary.' },
     { text: 'RSUs are also a fixed amount in one country\'s money, set by a rule override in that country\'s tab. Each grant is added to the RSUs the employee already holds, and never to the salary.' },

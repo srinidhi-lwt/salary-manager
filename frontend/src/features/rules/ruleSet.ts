@@ -150,20 +150,24 @@ export function extrasWithoutRaise(tiles: Map<string, Tile>, lists: Lists): numb
 }
 
 // What changes between two evaluations: whether anything does, and the
-// people rated where it does. Tile counts stay internal: never shown.
-export function diff(before: Map<string, Tile>, after: Map<string, Tile>, people: Map<string, number>) {
+// people it does for. Contractors get the raise only, so nothing else counts
+// for them. Tile counts stay internal: never shown.
+export function diff(before: Map<string, Tile>, after: Map<string, Tile>, people: People) {
   let tiles = 0
   let rated = 0
   for (const [key, now] of after) {
     if (same(before.get(key), now)) continue
     tiles += 1
-    rated += people.get(key) ?? 0
+    const { all, contractors } = people.get(key) ?? { all: 0, contractors: 0 }
+    rated += before.get(key)?.raise === now.raise ? all - contractors : all
   }
   return { any: tiles > 0, people: rated }
 }
 
-export function peopleByTile(rated: RaiseRulesPage['rated']): Map<string, number> {
-  return new Map(rated.map((r) => [tileKey(r.country_id, r.department_id, r.rating_level_id), r.people]))
+export type People = Map<string, { all: number; contractors: number }>
+
+export function peopleByTile(rated: RaiseRulesPage['rated']): People {
+  return new Map(rated.map((r) => [tileKey(r.country_id, r.department_id, r.rating_level_id), { all: r.people, contractors: r.contractors }]))
 }
 
 export function employeesLabel(count: number): string {

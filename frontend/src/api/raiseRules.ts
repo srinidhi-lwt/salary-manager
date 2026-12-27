@@ -95,8 +95,9 @@ export type RaiseRulesPage = {
   batches: RuleBatch[]
   // The cycle before's rule set, to start from.
   previous: (RuleSet & { batch_id: number; review_cycle: string }) | null
-  // How many people were rated in each country, department and rating.
-  rated: { country_id: number; department_id: number; rating_level_id: number; people: number }[]
+  // How many people were rated in each country, department and rating, and
+  // how many of them are contractors, who get the raise only.
+  rated: { country_id: number; department_id: number; rating_level_id: number; people: number; contractors: number }[]
 }
 
 export function fetchReviewCycles() {

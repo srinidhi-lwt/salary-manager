@@ -5,7 +5,7 @@ import type { Country, OverrideLine, RaiseRulesPage, RuleSet } from '../../api/r
 import { Dot, GivenSentence, PercentInput, RatingWho } from './DefaultRow'
 import classes from './DefaultRow.module.css'
 import { OverrideComposer } from './OverrideComposer'
-import type { CountryDraft, DefaultDraft } from './ruleSet'
+import type { CountryDraft, DefaultDraft, People } from './ruleSet'
 import { andList, countryKey, overrideId, percent, replacedBy } from './ruleSet'
 import { OverrideSentence } from './RuleWords'
 
@@ -27,7 +27,7 @@ type Props = {
   onOverrides: (lines: OverrideLine[]) => void
   // The server's problems with each of its overrides.
   problems: (string[] | undefined)[]
-  people: Map<string, number>
+  people: People
   flash: string | null
 }
 

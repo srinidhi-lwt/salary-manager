@@ -113,7 +113,7 @@ describe('Appraisal cycles', () => {
 
     expect(await screen.findByTestId('stat-In this cycle')).toHaveTextContent('In this cycle7,617of 7,847 rated · 12 not rated, counted as 6')
     expect(screen.getByTestId('stat-Left out')).toHaveTextContent('230')
-    expect(screen.getByTestId('stat-Contractors')).toHaveTextContent('1,052')
+    expect(screen.getByTestId('stat-Contractors')).toHaveTextContent('1,052in this cycle · raise only')
     // The notes live on the Appraisal rules page, not here.
     expect(screen.queryByText('Read before you set rules')).not.toBeInTheDocument()
     expect(screen.queryByText('Left out, and why')).not.toBeInTheDocument()

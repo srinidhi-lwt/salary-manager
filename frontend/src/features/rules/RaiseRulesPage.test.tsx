@@ -58,8 +58,8 @@ const page = (cycle: ReviewCycleSummary, batches: RuleBatch[] = [], previous: Pa
   batches,
   previous,
   rated: [
-    { country_id: 3, department_id: 1, rating_level_id: 5, people: 40 },
-    { country_id: 3, department_id: 2, rating_level_id: 5, people: 12 },
+    { country_id: 3, department_id: 1, rating_level_id: 5, people: 40, contractors: 5 },
+    { country_id: 3, department_id: 2, rating_level_id: 5, people: 12, contractors: 2 },
   ],
 })
 
@@ -212,7 +212,7 @@ describe('Appraisal rules page', () => {
     expect(screen.queryByRole('textbox', { name: /Rating \d+ RSUs/ })).not.toBeInTheDocument()
     await pickOverride({ ratings: [9], country: 'Germany', pay: '7000', rsu: '12000' })
     expect(screen.getByTestId('impact')).toHaveTextContent(
-      /^Changes the rules for 52 employees$/,
+      /^Changes the rules for 45 employees$/, // not the 7 contractors: they get the raise only
     )
     await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
     expect(screen.getByTestId('override')).toHaveTextContent(
@@ -484,6 +484,7 @@ describe('Appraisal rules page', () => {
       'Employees who joined after 1 Oct 2026, less than 6 months before the raise, are not applicable for this appraisal cycle.',
       "The default applies to every country and department. A country's tab changes it for that country, and a rule override there changes it for some; a later override wins where they overlap.",
       'The promotion % is added only for employees who are promoted.',
+      'Contractors get the raise for their rating, country and department. They never get a promotion, variable pay or RSUs.',
       'Employees who joined 6 to 12 months before the raise get half of everything: raise, promotion, variable pay and RSUs.',
       "Variable pay is a fixed amount in one country's money, set by a rule override in that country's tab. It is paid once and never added to the salary.",
       "RSUs are also a fixed amount in one country's money, set by a rule override in that country's tab. Each grant is added to the RSUs the employee already holds, and never to the salary.",

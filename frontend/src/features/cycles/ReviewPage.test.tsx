@@ -14,7 +14,7 @@ const cycle: ReviewCycleSummary = {
 
 const line = (over: Partial<PublicationLine>): PublicationLine => ({
   employee_id: 1, full_name: 'Aarav Sharma', country: 'India', department: 'Engineering', score: 9, rated: true,
-  promoted: false, half: false, percent: 15, job_title: 'Software Engineer', title_before: 'Software Engineer',
+  promoted: false, contractor: false, half: false, percent: 15, job_title: 'Software Engineer', title_before: 'Software Engineer',
   currency: 'INR', salary_before: 1_000_000, salary_after: 1_150_000, variable_pay: null, rsu: null, rsu_held: null, ...over,
 })
 
@@ -88,6 +88,14 @@ describe('Review page', () => {
     expect(await screen.findByText('Jacob Miller')).toBeInTheDocument()
     expect(rows()[1]).toHaveTextContent('—₹82,0000%No change₹82,000')
     expect(screen.getByTestId('review-summary')).toHaveTextContent('1 employee · 14 promoted')
+  })
+
+  it('marks a contractor, who gets the raise only', async () => {
+    fakeApi({ publication: { ...india, people: 1, lines: [line({ full_name: 'Noah Wilson', score: 10, percent: 18, salary_after: 1_180_000, contractor: true })] } })
+    renderWithProviders(<ReviewPage id={15} />)
+
+    expect(await screen.findByText('Contractor: raise only')).toBeInTheDocument()
+    expect(rows()[1]).toHaveTextContent('Noah WilsonSoftware EngineerContractor: raise only10—₹10,00,000+18%₹11,80,000———')
   })
 
   it('says how much the totals go up: New from nothing, 0% when unchanged', async () => {

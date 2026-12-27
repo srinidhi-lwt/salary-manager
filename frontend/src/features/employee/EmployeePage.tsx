@@ -121,7 +121,7 @@ function EmployeeHeader({ details }: { details: EmployeeDetails }) {
 }
 
 // The employee's rating in each appraisal cycle, newest first, as sent by
-// Performance management. Contractors are not rated.
+// Performance management.
 function Ratings({ details }: { details: EmployeeDetails }) {
   const reviews = details.performance_reviews
   return (
@@ -136,9 +136,7 @@ function Ratings({ details }: { details: EmployeeDetails }) {
       </Group>
       {reviews.length === 0 ? (
         <Text c="dimmed" px="lg" pb="md">
-          {details.employee.employment_type === 'contractor'
-            ? "Contractors aren't rated: they are not in the yearly appraisal cycle."
-            : 'No ratings yet.'}
+          No ratings yet.
         </Text>
       ) : (
         <Table.ScrollContainer minWidth={480}>
