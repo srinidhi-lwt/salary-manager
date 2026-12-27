@@ -18,6 +18,3 @@ FactoryBot.define do
     initialize_with { JobTitle.find_or_initialize_by(title:) }
   end
 end
-
-FactoryBot.define do
-  factory :rating_level do

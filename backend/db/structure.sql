@@ -10,6 +10,50 @@ SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
 
+--
+-- Name: make_append_only(regclass); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.make_append_only(target regclass) RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  EXECUTE format('CREATE TRIGGER append_only_rows BEFORE UPDATE OR DELETE ON %s FOR EACH ROW EXECUTE FUNCTION refuse_change()', target);
+  EXECUTE format('CREATE TRIGGER append_only_table BEFORE TRUNCATE ON %s FOR EACH STATEMENT EXECUTE FUNCTION refuse_change()', target);
+END
+$$;
+
+
+--
+-- Name: refuse_back_dated_pay(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.refuse_back_dated_pay() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM salary_histories s WHERE s.employee_id = NEW.employee_id AND s.added_on > NEW.added_on) THEN
+    RAISE EXCEPTION 'a salary line can''t be dated before the employee''s latest line';
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+
+--
+-- Name: refuse_change(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.refuse_change() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  RAISE EXCEPTION '% are only ever added: they cannot be %', replace(TG_TABLE_NAME, '_', ' '),
+    CASE TG_OP WHEN 'UPDATE' THEN 'changed' ELSE 'deleted' END;
+END
+$$;
+
+
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
@@ -91,6 +135,44 @@ ALTER SEQUENCE public.departments_id_seq OWNED BY public.departments.id;
 
 
 --
+-- Name: employees; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.employees (
+    id bigint NOT NULL,
+    full_name character varying NOT NULL,
+    email character varying NOT NULL,
+    country_id bigint NOT NULL,
+    employment_type character varying NOT NULL,
+    joined_on date NOT NULL,
+    last_working_day date,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT employment_type_allowed CHECK (((employment_type)::text = ANY ((ARRAY['full_time'::character varying, 'contractor'::character varying])::text[]))),
+    CONSTRAINT leaves_after_joining CHECK ((last_working_day >= joined_on))
+);
+
+
+--
+-- Name: employees_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.employees_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: employees_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.employees_id_seq OWNED BY public.employees.id;
+
+
+--
 -- Name: job_titles; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -125,12 +207,86 @@ ALTER SEQUENCE public.job_titles_id_seq OWNED BY public.job_titles.id;
 
 
 --
+-- Name: salary_histories; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.salary_histories (
+    id bigint NOT NULL,
+    employee_id bigint NOT NULL,
+    country_id bigint NOT NULL,
+    job_title_id bigint NOT NULL,
+    annual_salary numeric(14,2) NOT NULL,
+    currency character varying(3) NOT NULL,
+    added_on date NOT NULL,
+    reason character varying NOT NULL,
+    note text,
+    recorded_by_id bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT annual_salary_positive CHECK ((annual_salary > (0)::numeric)),
+    CONSTRAINT correction_has_a_note CHECK ((((reason)::text <> 'correction'::text) OR (btrim(note) <> ''::text))),
+    CONSTRAINT reason_allowed CHECK (((reason)::text = ANY ((ARRAY['joining'::character varying, 'annual_raise'::character varying, 'promotion'::character varying, 'correction'::character varying])::text[])))
+);
+
+
+--
+-- Name: salary_histories_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.salary_histories_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: salary_histories_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.salary_histories_id_seq OWNED BY public.salary_histories.id;
+
+
+--
 -- Name: schema_migrations; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.schema_migrations (
     version character varying NOT NULL
 );
+
+
+--
+-- Name: users; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.users (
+    id bigint NOT NULL,
+    name character varying NOT NULL,
+    email character varying NOT NULL,
+    role character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: users_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.users_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: users_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
 
 
 --
@@ -148,10 +304,31 @@ ALTER TABLE ONLY public.departments ALTER COLUMN id SET DEFAULT nextval('public.
 
 
 --
+-- Name: employees id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.employees ALTER COLUMN id SET DEFAULT nextval('public.employees_id_seq'::regclass);
+
+
+--
 -- Name: job_titles id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_titles ALTER COLUMN id SET DEFAULT nextval('public.job_titles_id_seq'::regclass);
+
+
+--
+-- Name: salary_histories id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.salary_histories ALTER COLUMN id SET DEFAULT nextval('public.salary_histories_id_seq'::regclass);
+
+
+--
+-- Name: users id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
 
 
 --
@@ -179,6 +356,14 @@ ALTER TABLE ONLY public.departments
 
 
 --
+-- Name: employees employees_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.employees
+    ADD CONSTRAINT employees_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: job_titles job_titles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -187,11 +372,27 @@ ALTER TABLE ONLY public.job_titles
 
 
 --
+-- Name: salary_histories salary_histories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.salary_histories
+    ADD CONSTRAINT salary_histories_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: schema_migrations schema_migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.schema_migrations
     ADD CONSTRAINT schema_migrations_pkey PRIMARY KEY (version);
+
+
+--
+-- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_pkey PRIMARY KEY (id);
 
 
 --
@@ -216,6 +417,27 @@ CREATE UNIQUE INDEX index_departments_on_name ON public.departments USING btree 
 
 
 --
+-- Name: index_employees_on_country_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_employees_on_country_id ON public.employees USING btree (country_id);
+
+
+--
+-- Name: index_employees_on_email; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_employees_on_email ON public.employees USING btree (email);
+
+
+--
+-- Name: index_employees_on_last_working_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_employees_on_last_working_day ON public.employees USING btree (last_working_day);
+
+
+--
 -- Name: index_job_titles_on_department_id_and_level; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -230,11 +452,114 @@ CREATE UNIQUE INDEX index_job_titles_on_title ON public.job_titles USING btree (
 
 
 --
+-- Name: index_salary_histories_on_country_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_salary_histories_on_country_id ON public.salary_histories USING btree (country_id);
+
+
+--
+-- Name: index_salary_histories_on_employee_id_and_added_on; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_salary_histories_on_employee_id_and_added_on ON public.salary_histories USING btree (employee_id, added_on);
+
+
+--
+-- Name: index_salary_histories_on_job_title_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_salary_histories_on_job_title_id ON public.salary_histories USING btree (job_title_id);
+
+
+--
+-- Name: index_salary_histories_on_reason_and_added_on; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_salary_histories_on_reason_and_added_on ON public.salary_histories USING btree (reason, added_on);
+
+
+--
+-- Name: index_salary_histories_on_recorded_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_salary_histories_on_recorded_by_id ON public.salary_histories USING btree (recorded_by_id);
+
+
+--
+-- Name: index_users_on_email; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_users_on_email ON public.users USING btree (email);
+
+
+--
+-- Name: salary_histories append_only_rows; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER append_only_rows BEFORE DELETE OR UPDATE ON public.salary_histories FOR EACH ROW EXECUTE FUNCTION public.refuse_change();
+
+
+--
+-- Name: salary_histories append_only_table; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER append_only_table BEFORE TRUNCATE ON public.salary_histories FOR EACH STATEMENT EXECUTE FUNCTION public.refuse_change();
+
+
+--
+-- Name: salary_histories no_back_dating; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER no_back_dating BEFORE INSERT ON public.salary_histories FOR EACH ROW EXECUTE FUNCTION public.refuse_back_dated_pay();
+
+
+--
+-- Name: salary_histories fk_rails_40f071312f; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.salary_histories
+    ADD CONSTRAINT fk_rails_40f071312f FOREIGN KEY (country_id) REFERENCES public.countries(id);
+
+
+--
+-- Name: salary_histories fk_rails_47d0b03983; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.salary_histories
+    ADD CONSTRAINT fk_rails_47d0b03983 FOREIGN KEY (recorded_by_id) REFERENCES public.users(id);
+
+
+--
+-- Name: salary_histories fk_rails_898a7f469a; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.salary_histories
+    ADD CONSTRAINT fk_rails_898a7f469a FOREIGN KEY (job_title_id) REFERENCES public.job_titles(id);
+
+
+--
+-- Name: salary_histories fk_rails_a3b36de813; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.salary_histories
+    ADD CONSTRAINT fk_rails_a3b36de813 FOREIGN KEY (employee_id) REFERENCES public.employees(id);
+
+
+--
 -- Name: job_titles fk_rails_a89cac1a3a; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.job_titles
     ADD CONSTRAINT fk_rails_a89cac1a3a FOREIGN KEY (department_id) REFERENCES public.departments(id);
+
+
+--
+-- Name: employees fk_rails_eb26439f43; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.employees
+    ADD CONSTRAINT fk_rails_eb26439f43 FOREIGN KEY (country_id) REFERENCES public.countries(id);
 
 
 --
@@ -244,5 +569,8 @@ ALTER TABLE ONLY public.job_titles
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261227100000'),
+('20261227094500'),
+('20261227094000'),
 ('20261227093500');
 
