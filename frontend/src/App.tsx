@@ -4,6 +4,7 @@ import type { MouseEvent } from 'react'
 
 import { Logo } from './components/Logo'
 import { ProfileMenu } from './components/ProfileMenu'
+import { EmployeePage } from './features/employee/EmployeePage'
 import { EmployeesPage } from './features/employees/EmployeesPage'
 import { Link } from './lib/Link'
 import type { Route } from './lib/router'
@@ -42,6 +43,7 @@ export default function App() {
       <AppShell.Main>
         <Container size="xl">
           {route.name === 'list' && <EmployeesPage />}
+          {route.name === 'employee' && <EmployeePage key={route.id} id={route.id} />}
           {route.name === 'not_found' && <NotFound />}
         </Container>
       </AppShell.Main>
