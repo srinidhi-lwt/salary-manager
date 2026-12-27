@@ -1,0 +1,60 @@
+/* One sentence per rating: who on the left, what they get on the right. */
+.row {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  column-gap: 16px;
+  row-gap: 8px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--mantine-color-gray-2);
+}
+
+.sentence {
+  font-size: var(--mantine-font-size-md);
+}
+
+.problems {
+  grid-column: 2;
+}
+
+/* The promotion part keeps one width, so "bonus" lines up on every row. */
+.promo {
+  width: 240px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dot {
+  color: var(--mantine-color-gray-5);
+}
+
+.changed {
+  border: 2px solid var(--mantine-color-grape-7);
+  background: var(--mantine-color-grape-0);
+  color: var(--mantine-color-grape-8);
+}
+
+/* In a country's tab an empty box shows the default it follows. */
+.follows input::placeholder {
+  color: var(--mantine-color-gray-7);
+  opacity: 1;
+}
+
+/* One tab per country: on a narrow screen they scroll sideways. */
+.tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* On a narrow screen the sentence goes under the rating. */
+@media (max-width: 48em) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .problems {
+    grid-column: 1;
+  }
+}
