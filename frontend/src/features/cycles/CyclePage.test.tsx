@@ -48,7 +48,6 @@ describe('Appraisal cycles', () => {
     expect(first).toHaveTextContent('Draft7,8477,617Set rulesReview')
     expect(second).toHaveTextContent('Published7,8477,617See rulesPay changes')
     expect(within(first).getByRole('link', { name: 'FY 2026–27' })).toHaveAttribute('href', '/cycles/15')
-    expect(screen.getByRole('link', { name: 'All pay changes, with corrections' })).toHaveAttribute('href', '/pay-changes')
   })
 
   it('starts from nothing: creates a draft cycle for a year, with its ratings', async () => {

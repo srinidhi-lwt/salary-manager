@@ -52,25 +52,4 @@ RSpec.describe "Pay insights and downloads", type: :request do
     expect(rows.size).to eq(2)
     expect(rows.last).to eq("#{asha.code},Asha Rao,#{asha.email},Active,India,Engineering,Software Engineer,Full-time,2022-04-01,,INR,1000000")
   end
-
-  it "lists and downloads pay changes, with the same filters" do
-    create(:salary_history, employee: asha, job_title: asha.current_salary.job_title, annual_salary: 1_100_000, added_on: Date.new(2023, 4, 1),
-                            reason: "annual_raise")
-
-    get "/api/pay_changes", params: { reason: "annual_raise" }
-    expect(response.parsed_body["changes"].map { |c| c["percent"] }).to eq([ 10.0 ])
-
-    get "/api/pay_changes/export", params: { reason: "annual_raise" }
-    expect(rows.last).to start_with("#{asha.code},Asha Rao,India,Engineering,Annual raise,2023-04-01,Software Engineer,Software Engineer,INR,1000000,1100000,10,")
-    create(:salary_history, employee: asha, job_title: asha.current_salary.job_title, annual_salary: 1_100_000, added_on: Date.new(2023, 5, 1),
-                            reason: "rsu_grant", rsu_amount: 50_000)
-    get "/api/pay_changes/export", params: { reason: "rsu_grant" }
-    expect(rows.last).to include(",RSU grant,2023-05-01,", ",1100000,1100000,0,,50000,")
-    create(:salary_history, employee: asha, job_title: asha.current_salary.job_title, annual_salary: 1_100_000, added_on: Date.new(2023, 6, 1),
-                            reason: "variable_pay", variable_pay_amount: 40_000)
-    get "/api/pay_changes/export", params: { reason: "variable_pay" }
-    expect(rows.last).to include(",Variable pay,2023-06-01,", ",1100000,1100000,0,40000,,")
-    get "/api/pay_changes/export", params: { reason: "promotion" }
-    expect(rows.size).to eq(1)
-  end
 end

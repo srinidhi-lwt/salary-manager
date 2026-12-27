@@ -27,15 +27,9 @@ describe('Main menu', () => {
   it('keeps the addresses of the pages that left it, with the rules under Appraisal cycles', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
     window.history.replaceState(null, '', '/appraisal-rules?cycle=15')
-    const { unmount } = renderWithProviders(<App />)
+    renderWithProviders(<App />)
     expect(await screen.findByRole('heading', { name: 'Appraisal rules' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Appraisal cycles', hidden: true })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: '← Appraisal cycles' })).toHaveAttribute('href', '/cycles')
-    unmount()
-
-    window.history.replaceState(null, '', '/pay-changes')
-    renderWithProviders(<App />)
-    expect(await screen.findByRole('heading', { name: 'Pay changes' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '← Appraisal cycles' })).toHaveAttribute('href', '/cycles')
   })
 })

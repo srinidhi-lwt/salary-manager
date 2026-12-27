@@ -16,11 +16,5 @@ module ListParams
   def text(key) = params[key].is_a?(String) ? params[key].strip : ""
   def number(key, default) = Integer(text(key), 10, exception: false) || default
 
-  def date(key)
-    Date.iso8601(text(key))
-  rescue Date::Error
-    nil
-  end
-
   def page = number(:page, 1).clamp(1, MAX_PAGE)
 end

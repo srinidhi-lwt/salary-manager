@@ -10,9 +10,6 @@ Rails.application.routes.draw do
       get :export
     end
     resource :pay_insights, only: %i[show]
-    resources :pay_changes, only: %i[index] do
-      get :export, on: :collection
-    end
     resources :review_cycles, only: %i[index show create] do
       member do
         get :publication

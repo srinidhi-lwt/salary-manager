@@ -31,9 +31,6 @@ export function CyclesPage() {
           <Text c="dimmed" size="sm">
             One cycle a year, April to March · click a cycle to see who is in it
           </Text>
-          <Link to="/pay-changes" size="sm">
-            All pay changes, with corrections
-          </Link>
         </div>
         {cycles.data && cycles.data.review_cycles.length > 0 && <NewCycle years={cycles.data.years_to_create} />}
       </Group>

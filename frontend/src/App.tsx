@@ -6,7 +6,6 @@ import { Logo } from './components/Logo'
 import { ProfileMenu } from './components/ProfileMenu'
 import { EmployeePage } from './features/employee/EmployeePage'
 import { EmployeesPage } from './features/employees/EmployeesPage'
-import { PayChangesPage } from './features/changes/PayChangesPage'
 import { OverviewPage } from './features/overview/OverviewPage'
 import { CyclePage } from './features/cycles/CyclePage'
 import { ReviewPage } from './features/cycles/ReviewPage'
@@ -17,12 +16,11 @@ import type { Route } from './lib/router'
 import { navigate, useRoute } from './lib/router'
 
 // The screens, in menu order, and the pages each one covers. Each cycle has
-// its rules and its pay changes, so neither is in the menu; the list of every
-// pay change opens from Appraisal cycles.
+// its rules and its pay changes, so neither is in the menu.
 const SCREENS: { to: string; label: string; routes: Route['name'][] }[] = [
   { to: '/overview', label: 'Overview', routes: ['overview'] },
   { to: '/', label: 'Employees & salaries', routes: ['list', 'employee'] },
-  { to: '/cycles', label: 'Appraisal cycles', routes: ['cycles', 'cycle', 'cycle_review', 'raise_rules', 'pay_changes'] },
+  { to: '/cycles', label: 'Appraisal cycles', routes: ['cycles', 'cycle', 'cycle_review', 'raise_rules'] },
 ]
 
 export default function App() {
@@ -55,7 +53,6 @@ export default function App() {
           {route.name === 'raise_rules' && <RaiseRulesPage />}
           {route.name === 'cycles' && <CyclesPage />}
           {route.name === 'overview' && <OverviewPage />}
-          {route.name === 'pay_changes' && <PayChangesPage />}
           {route.name === 'cycle' && <CyclePage key={route.id} id={route.id} />}
           {route.name === 'cycle_review' && <ReviewPage key={route.id} id={route.id} />}
           {route.name === 'not_found' && <NotFound />}

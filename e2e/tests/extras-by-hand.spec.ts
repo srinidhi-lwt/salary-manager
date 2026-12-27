@@ -16,10 +16,6 @@ test('12 · HR adds RSUs by hand: they add up, and the salary stays', async ({ a
   await expect(page.getByText('From 2 grants · not in the salary')).toBeVisible()
   await expect(app.history().nth(1)).toContainText('1 Dec 2026RSU grantSenior Software Engineer$206,233.36——$2,500')
   await expect(app.history().nth(3)).toContainText('Annual raiseCurrent')
-
-  await page.goto('/pay-changes?reason=rsu_grant')
-  await expect(page.getByTestId('changes-count')).toHaveText('2 changes')
-  await expect(app.row('Emily Carter').first()).toContainText('+$2,500 RSUs')
 })
 
 test('13 · HR gives variable pay by hand: it shows on its own, and the salary stays', async ({ app, page }) => {
@@ -34,8 +30,4 @@ test('13 · HR gives variable pay by hand: it shows on its own, and the salary s
   await expect(page.getByText('Last given 1 Dec 2026 · not in the salary')).toBeVisible()
   await expect(app.history().nth(1)).toContainText('1 Dec 2026Variable paySenior Software Engineer$206,233.36—$4,000—')
   await expect(app.history().nth(2)).toContainText('Annual raiseCurrent')
-
-  await page.goto('/pay-changes?reason=variable_pay')
-  await expect(page.getByTestId('changes-count')).toHaveText('1 change')
-  await expect(app.row('Emily Carter')).toContainText('+$4,000')
 })

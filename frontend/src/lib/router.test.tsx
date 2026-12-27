@@ -17,9 +17,8 @@ describe('matchRoute', () => {
     expect(matchRoute('/appraisal-rules')).toEqual({ name: 'raise_rules' })
   })
 
-  it('knows the overview and the pay changes', () => {
+  it('knows the overview', () => {
     expect(matchRoute('/overview')).toEqual({ name: 'overview' })
-    expect(matchRoute('/pay-changes/')).toEqual({ name: 'pay_changes' })
   })
 
   it('treats anything else as not found', () => {
