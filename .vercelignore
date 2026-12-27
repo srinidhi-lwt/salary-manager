@@ -1,0 +1,12 @@
+# Never sent to the build: secrets, local data, and things the build makes.
+.git
+**/.DS_Store
+**/.env*
+backend/config/master.key
+backend/log/*
+backend/tmp/*
+backend/.bundle
+backend/public/assets
+frontend/node_modules
+frontend/dist
+.vercel
