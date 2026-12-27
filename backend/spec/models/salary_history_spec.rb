@@ -22,13 +22,13 @@ RSpec.describe SalaryHistory do
   describe "variable pay and RSUs" do
     let(:cycle) { create(:review_cycle) }
 
-    it "variable pay can sit on a joining line or a cycle line; RSUs only on a cycle line" do
+    it "variable pay can sit on a joining line or a cycle line; RSUs only on a cycle line or a grant" do
       expect(build(:salary_history, reason: "joining", variable_pay_amount: 100_000)).to be_valid
       expect(build(:salary_history, reason: "annual_raise", review_cycle: cycle, variable_pay_amount: 100_000,
                                     rsu_amount: 50_000)).to be_valid
       joining_rsu = build(:salary_history, reason: "joining", rsu_amount: 50_000)
       expect(joining_rsu).not_to be_valid
-      expect(joining_rsu.errors[:rsu_amount]).to include("can only be on an appraisal cycle line")
+      expect(joining_rsu.errors[:rsu_amount]).to include("can only be on an appraisal cycle line or an RSU grant")
     end
 
     it "is refused on any other line, by the model and by the database" do
@@ -38,7 +38,7 @@ RSpec.describe SalaryHistory do
       expect(line.errors[:variable_pay_amount]).to include("can only be on a joining line or an appraisal cycle line")
       expect { line.save!(validate: false) }.to raise_error(ActiveRecord::StatementInvalid, /variable_pay_on_joining_or_cycle/)
       rsu = build(:salary_history, reason: "joining", rsu_amount: 1_000)
-      expect { rsu.save!(validate: false) }.to raise_error(ActiveRecord::StatementInvalid, /rsu_on_cycle/)
+      expect { rsu.save!(validate: false) }.to raise_error(ActiveRecord::StatementInvalid, /rsu_on_cycle_or_grant/)
     end
 
     it "is a positive amount, to 2 decimals at most; empty means none" do

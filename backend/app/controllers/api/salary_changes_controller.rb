@@ -5,7 +5,7 @@ module Api
       employee = Employee.find(params[:employee_id])
       change = SalaryChange.new(
         employee:, recorded_by: current_user,
-        reason: text(:reason), note: text(:note), added_on:, annual_salary:,
+        reason: text(:reason), note: text(:note), added_on:, annual_salary: amount(:annual_salary), rsu_amount: amount(:rsu_amount),
         job_title: JobTitle.find_by(id: params[:job_title_id].to_s.presence)
       )
 
@@ -20,7 +20,7 @@ module Api
     private
 
     # Nonsense counts as missing, and the rules then say so.
-    def annual_salary = BigDecimal(params[:annual_salary].to_s, exception: false)&.then { |pay| pay if pay.finite? }
+    def amount(key) = BigDecimal(params[key].to_s, exception: false)&.then { |it| it if it.finite? }
 
     def added_on
       Date.iso8601(text(:added_on).to_s)

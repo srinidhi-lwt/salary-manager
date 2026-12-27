@@ -25,6 +25,42 @@ RSpec.describe "Record pay change API", type: :request do
     expect(employee.salary_histories.last).to have_attributes(reason: "promotion", added_on: this_month, recorded_by: meera)
   end
 
+  it "adds RSUs by hand, for a contractor too: the salary, title and job stay, and what they hold adds up" do
+    employee.update!(employment_type: "contractor")
+    [ 100_000, 50_000.5 ].each { |rsus| record(reason: "rsu_grant", added_on: this_month.iso8601, rsu_amount: rsus, note: "Key project") }
+
+    expect(response).to have_http_status(:created)
+    expect(employee.salary_histories.chronological.last)
+      .to have_attributes(reason: "rsu_grant", annual_salary: 940_000, job_title: manager, rsu_amount: 50_000.5, note: "Key project")
+    get "/api/employees/#{employee.id}"
+    body = response.parsed_body
+    expect(body["pay_change"]).to include("rsus_held" => 150_000.5)
+    # Pay was set on joining, not by the grants.
+    expect(body["pay_change"]["base"]).to include("added_on" => joined.iso8601)
+    expect(body["salary_history"].map { |line| line["is_current"] }).to eq([ true, false, false ])
+  end
+
+  it "refuses RSUs that are missing, not above 0, finer than a cent, too large or ahead" do
+    { nil => "is not a number", 0 => "must be greater than 0", 10.555 => "can have at most 2 decimals",
+      10**12 => "must be less than 1000000000000" }.each do |rsus, problem|
+      record(reason: "rsu_grant", added_on: this_month.iso8601, rsu_amount: rsus)
+      expect(response.parsed_body["field_errors"]).to eq("rsu_amount" => [ "Rsu amount #{problem}" ])
+    end
+
+    record(reason: "rsu_grant", added_on: this_month.next_month.iso8601, rsu_amount: 1_000)
+    expect(response.parsed_body["field_errors"]).to eq("added_on" => [ "Added on can't be ahead for RSUs" ])
+    expect(employee.salary_histories.count).to eq(1)
+  end
+
+  it "still counts a raise as corrected when RSUs were given in between" do
+    record(reason: "annual_raise", added_on: this_month.iso8601, annual_salary: 1_222_000)
+    record(reason: "rsu_grant", added_on: this_month.iso8601, rsu_amount: 1_000)
+    record(reason: "correction", added_on: this_month.iso8601, annual_salary: 940_000, note: "Wrong employee")
+
+    get "/api/employees/#{employee.id}"
+    expect(response.parsed_body["pay_change"]["highest_by_month"]).to include(this_month.iso8601 => 1_222_000)
+  end
+
   it "says a date is missing when it makes no sense, instead of failing" do
     [ "32/13/2026", "2026-13-32", "", [ "2026-12-01" ] ].each do |nonsense|
       record(reason: "annual_raise", added_on: nonsense, annual_salary: 1_000_000)
@@ -58,7 +94,7 @@ RSpec.describe "Record pay change API", type: :request do
     get "/api/employees/#{employee.id}"
 
     options = response.parsed_body["pay_change"]
-    expect(options).to include("reasons" => %w[annual_raise promotion correction], "max_change_percent" => 30,
+    expect(options).to include("reasons" => %w[annual_raise promotion correction rsu_grant], "rsus_held" => 0, "max_change_percent" => 30,
                                "current_job_title_id" => manager.id)
     expect(options["months"].first).to eq(this_month.months_since(3).iso8601)
     expect(options["months"].last).to eq(this_month.months_ago(2).iso8601)

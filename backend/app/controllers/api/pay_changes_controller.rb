@@ -3,8 +3,9 @@ module Api
   # GET /api/pay_changes/export: all of them, for Excel.
   class PayChangesController < ApplicationController
     HEADINGS = [ "Code", "Employee", "Country", "Department", "Reason", "From", "Job before", "Job", "Currency", "Pay before",
-                 "Pay after", "Change %", "Appraisal cycle", "Recorded by", "Note" ].freeze
-    REASONS = { "annual_raise" => "Annual raise", "promotion" => "Promotion", "correction" => "Correction" }.freeze
+                 "Pay after", "Change %", "RSUs", "Appraisal cycle", "Recorded by", "Note" ].freeze
+    REASONS = { "annual_raise" => "Annual raise", "promotion" => "Promotion", "correction" => "Correction",
+                "rsu_grant" => "RSU grant" }.freeze
 
     def index
       render json: PayChangeList.new(params).as_json
@@ -13,7 +14,7 @@ module Api
     def export
       rows = PayChangeList.new(params).enum_for(:each_row).map do |c|
         [ c[:code], c[:full_name], c[:country], c[:department], REASONS.fetch(c[:reason]), c[:added_on],
-          *c.values_at(:title_before, :job_title, :currency, :salary_before, :salary_after, :percent, :review_cycle, :recorded_by, :note) ]
+          *c.values_at(:title_before, :job_title, :currency, :salary_before, :salary_after, :percent, :rsu_amount, :review_cycle, :recorded_by, :note) ]
       end
       send_spreadsheet("pay-changes", HEADINGS, rows)
     end

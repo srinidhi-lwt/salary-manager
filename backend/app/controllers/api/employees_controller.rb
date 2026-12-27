@@ -32,12 +32,14 @@ module Api
       employee = Employee.includes(:country, current_salary: { job_title: :department }).find(params[:id])
       today = Date.current
       history = employee.salary_histories.includes(:recorded_by, :review_cycle, job_title: :department).to_a
-      current = history.reverse.find { |line| line.added_on <= today }
+      # An RSU grant doesn't change pay: the line that set the pay is current.
+      pay_lines = history.reject(&:rsu_grant?)
+      current = pay_lines.reverse.find { |line| line.added_on <= today }
 
       render json: {
         employee: EmployeeSerializer.new(employee).as_json,
         salary_history: history.map { |line| SalaryHistorySerializer.new(line, current: line.equal?(current), today:).as_json },
-        pay_change: history.any? ? pay_change_options(employee, history.last) : nil,
+        pay_change: history.any? ? pay_change_options(employee, pay_lines.last, history) : nil,
         performance_reviews: performance_reviews(employee)
       }
     end
@@ -53,13 +55,14 @@ module Api
     end
 
     # base: the line a change follows, which may be upcoming.
-    def pay_change_options(employee, base)
+    def pay_change_options(employee, base, history)
       titles = JobTitle.where(department_id: base.job_title.department_id).order(:level)
       choices = ->(list) { list.map { |title| { id: title.id, title: title.title } } }
 
       {
         reasons: SalaryChange.reasons_for(employee),
         months: SalaryChange.months_for(employee),
+        rsus_held: SalaryHistory.money(history.select { |line| line.added_on <= Date.current }.sum { |line| line.rsu_amount.to_d }),
         max_change_percent: RaiseLimit::PERCENT,
         highest_by_month: SalaryChange.highest_by_month(employee).transform_values { |pay| SalaryHistory.money(pay) },
         base: { annual_salary: SalaryHistory.money(base.annual_salary), added_on: base.added_on, job_title: base.job_title.title,

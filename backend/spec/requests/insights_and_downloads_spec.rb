@@ -62,6 +62,10 @@ RSpec.describe "Pay insights and downloads", type: :request do
 
     get "/api/pay_changes/export", params: { reason: "annual_raise" }
     expect(rows.last).to start_with("#{asha.code},Asha Rao,India,Engineering,Annual raise,2023-04-01,Software Engineer,Software Engineer,INR,1000000,1100000,10,")
+    create(:salary_history, employee: asha, job_title: asha.current_salary.job_title, annual_salary: 1_100_000, added_on: Date.new(2023, 5, 1),
+                            reason: "rsu_grant", rsu_amount: 50_000)
+    get "/api/pay_changes/export", params: { reason: "rsu_grant" }
+    expect(rows.last).to include(",RSU grant,2023-05-01,", ",1100000,1100000,0,50000,")
     get "/api/pay_changes/export", params: { reason: "promotion" }
     expect(rows.size).to eq(1)
   end

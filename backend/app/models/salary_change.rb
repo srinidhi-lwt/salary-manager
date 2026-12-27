@@ -9,15 +9,20 @@
 #   - How much pay can change by: see RaiseLimit. Only a correction can
 #     bring pay down.
 #   - A promotion moves to a higher title in the same department.
+#   - An RSU grant adds RSUs and leaves the salary and title as they are. It
+#     starts this month or before: RSUs are given, not planned.
 class SalaryChange
   include ActiveModel::Model
   include ActiveModel::Attributes
 
-  REASONS = %w[annual_raise promotion correction].freeze
+  REASONS = %w[annual_raise promotion correction rsu_grant].freeze
+  # What the rsu_amount column holds.
+  MOST_RSUS = 10**12
   MONTHS_BACK = 2
   MONTHS_AHEAD = 3
 
   attribute :annual_salary, :decimal
+  attribute :rsu_amount, :decimal
   attribute :added_on, :date
   attribute :reason, :string
   attribute :note, :string
@@ -28,9 +33,10 @@ class SalaryChange
 
   validates :employee, :added_on, :recorded_by, presence: true
   validates :reason, inclusion: { in: REASONS }
-  validates :annual_salary, numericality: { greater_than: 0 }
+  validates :annual_salary, numericality: { greater_than: 0 }, unless: :rsu_grant?
+  validates :rsu_amount, numericality: { greater_than: 0, less_than: MOST_RSUS }, if: :rsu_grant?
   validates :note, presence: { message: "is needed for a correction" }, if: :correction?
-  validate :follows_the_rules, if: -> { employee && added_on && annual_salary && reason.in?(REASONS) }
+  validate :follows_the_rules, if: -> { employee && added_on && (annual_salary || rsu_grant?) && reason.in?(REASONS) }
 
   # What the form can offer an employee.
   class << self
@@ -38,7 +44,9 @@ class SalaryChange
 
     def reasons_for(employee, today: Date.current)
       upcoming = latest_line(employee)&.added_on&.after?(today)
-      employee.leaving? || upcoming ? %w[correction] : REASONS
+      return %w[correction] if employee.leaving? || upcoming
+
+      months_for(employee, today:).any? { |month| month <= today } ? REASONS : REASONS - %w[rsu_grant]
     end
 
     # The 1st of each month a change can start from, newest first. While a
@@ -76,7 +84,8 @@ class SalaryChange
 
       @line = employee.salary_histories.create!(
         country: employee.country, currency: employee.currency, job_title: new_job_title,
-        annual_salary:, added_on:, reason:, note: note.presence, recorded_by:
+        annual_salary: rsu_grant? ? latest.annual_salary : annual_salary, rsu_amount: (rsu_amount if rsu_grant?),
+        added_on:, reason:, note: note.presence, recorded_by:
       )
       true
     end
@@ -89,7 +98,8 @@ class SalaryChange
   def latest = lines.last
   def upcoming? = latest.added_on > today
   def correction? = reason == "correction"
-  def new_job_title = job_title || latest.job_title
+  def rsu_grant? = reason == "rsu_grant"
+  def new_job_title = rsu_grant? ? latest.job_title : job_title || latest.job_title
 
   def follows_the_rules
     if latest.nil?
@@ -102,7 +112,7 @@ class SalaryChange
     else
       check_date
       check_job_title
-      check_pay
+      rsu_grant? ? check_rsus : check_pay
     end
   end
 
@@ -113,6 +123,8 @@ class SalaryChange
       errors.add(:added_on, "must be #{day(latest.added_on)}, to correct the change coming up then")
     elsif added_on >= this_month.months_since(MONTHS_AHEAD + 1)
       errors.add(:added_on, "can be at most #{MONTHS_AHEAD} months ahead")
+    elsif rsu_grant? && added_on > this_month
+      errors.add(:added_on, "can't be ahead for RSUs")
     elsif added_on < this_month.months_ago(MONTHS_BACK)
       errors.add(:added_on, "can be at most #{MONTHS_BACK} months back")
     end
@@ -130,6 +142,10 @@ class SalaryChange
         errors.add(:job_title, "must be in the same department for a promotion")
       end
     end
+  end
+
+  def check_rsus
+    errors.add(:rsu_amount, "can have at most 2 decimals") if rsu_amount && rsu_amount != rsu_amount.round(2)
   end
 
   def check_pay

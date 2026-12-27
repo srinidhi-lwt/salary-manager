@@ -4,11 +4,13 @@
 #
 # A line from an appraisal cycle can also carry variable pay (cash for one
 # year) and RSUs (a grant, added to what the employee holds); a joining line
-# can carry variable pay. Neither is ever part of the yearly salary.
+# can carry variable pay. HR can also grant RSUs by hand: a line of its own
+# (rsu_grant) that repeats the salary and title. Neither is ever part of the
+# yearly salary.
 class SalaryHistory < ApplicationRecord
   include AppendOnly
 
-  REASONS = %w[joining annual_raise promotion correction].freeze
+  REASONS = %w[joining annual_raise promotion correction rsu_grant].freeze
 
   belongs_to :employee
   belongs_to :country
@@ -23,6 +25,7 @@ class SalaryHistory < ApplicationRecord
   validates :reason, inclusion: { in: REASONS }
   validates :note, presence: { message: "is needed for a correction" }, if: -> { reason == "correction" }
   validates :variable_pay_amount, :rsu_amount, numericality: { greater_than: 0 }, allow_nil: true
+  validates :rsu_amount, presence: true, if: :rsu_grant?
   validate :at_most_two_decimals
   validate :extras_only_where_they_are_given
 
@@ -31,6 +34,8 @@ class SalaryHistory < ApplicationRecord
 
   # An amount for JSON, as a number (a decimal would go out as text).
   def self.money(amount) = amount&.to_f
+
+  def rsu_grant? = reason == "rsu_grant"
 
   private
 
@@ -46,7 +51,7 @@ class SalaryHistory < ApplicationRecord
   def extras_only_where_they_are_given
     return if review_cycle_id
 
-    errors.add(:rsu_amount, "can only be on an appraisal cycle line") if rsu_amount
+    errors.add(:rsu_amount, "can only be on an appraisal cycle line or an RSU grant") if rsu_amount && !rsu_grant?
     errors.add(:variable_pay_amount, "can only be on a joining line or an appraisal cycle line") if variable_pay_amount && reason != "joining"
   end
 end
