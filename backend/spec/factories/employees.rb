@@ -8,6 +8,18 @@ FactoryBot.define do
     # As sent by the Joining and Leaving system: empty while they stay.
     last_working_day { nil }
 
+    # Gives the employee a first salary line, as hiring does.
+    trait :with_salary do
+      transient do
+        annual_salary { 1_200_000 }
+        job_title { association(:job_title) }
+      end
+
+      after(:create) do |employee, ctx|
+        create(:salary_history, employee:, job_title: ctx.job_title, annual_salary: ctx.annual_salary)
+      end
+    end
+
     trait :exited do
       last_working_day { Date.new(2024, 3, 31) }
     end

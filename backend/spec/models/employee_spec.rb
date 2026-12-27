@@ -64,6 +64,16 @@ RSpec.describe Employee do
     end
   end
 
+  describe "job title and department" do
+    it "come from the current salary line" do
+      lead = create(:job_title, title: "Lead Engineer", level: 3)
+      employee = create(:employee, :with_salary, job_title: lead)
+
+      expect(employee.job_title).to eq(lead)
+      expect(employee.department.name).to eq("Engineering")
+    end
+  end
+
   describe ".active and .exited" do
     let(:today) { Date.new(2026, 12, 18) }
 

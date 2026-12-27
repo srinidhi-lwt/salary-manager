@@ -37,6 +37,38 @@ RSpec.describe SalaryHistory do
     end
   end
 
+  describe "today's salary" do
+    let(:employee) { create(:employee) }
+    let(:title) { create(:job_title) }
+
+    def add(added_on, salary)
+      create(:salary_history, employee:, job_title: title, added_on:, annual_salary: salary)
+    end
+
+    it "is the person's latest line, worked out rather than stored" do
+      add(Date.new(2022, 4, 1), 1_000_000)
+      latest = add(Date.new(2023, 4, 1), 1_100_000)
+
+      expect(employee.reload.current_salary).to have_attributes(id: latest.id, annual_salary: 1_100_000)
+    end
+
+    it "is the last one saved when two lines share a date" do
+      add(Date.new(2023, 4, 1), 1_100_000)
+      correction = add(Date.new(2023, 4, 1), 1_150_000)
+
+      expect(employee.reload.current_salary.id).to eq(correction.id)
+    end
+
+    it "waits for an upcoming line's date, and shows its latest correction meanwhile" do
+      add(Date.new(2022, 4, 1), 1_000_000)
+      add(Date.current + 10, 11_000_000)
+      fix = add(Date.current + 10, 1_100_000)
+
+      expect(employee.reload.current_salary.annual_salary).to eq(1_000_000)
+      expect(employee.upcoming_salary).to eq(fix)
+    end
+  end
+
   describe "audit trail" do
     it "needs who recorded the line" do
       expect(build(:salary_history, recorded_by: nil)).not_to be_valid
