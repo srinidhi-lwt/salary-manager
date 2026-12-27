@@ -10,6 +10,22 @@ module Api
       }
     end
 
+    HEADINGS = [ "Code", "Name", "Email", "Status", "Country", "Department", "Job title", "Employment type", "Joined",
+                 "Last working day", "Currency", "Yearly salary" ].freeze
+    STATUSES = { "active" => "Active", "on_notice" => "On notice", "exited" => "Left" }.freeze
+    TYPES = { "full_time" => "Full-time", "contractor" => "Contractor" }.freeze
+
+    # GET /api/employees/export: everyone the same filters find, for Excel.
+    def export
+      rows = EmployeeSearch.new(params).everyone.map do |employee|
+        pay = employee.current_salary
+        [ employee.code, employee.full_name, employee.email, STATUSES.fetch(employee.status), employee.country.name,
+          pay.job_title.department.name, pay.job_title.title, TYPES.fetch(employee.employment_type), employee.joined_on,
+          employee.last_working_day, pay.currency, pay.annual_salary ]
+      end
+      send_spreadsheet("employees-and-salaries", HEADINGS, rows)
+    end
+
     # GET /api/employees/:id: one employee with their whole pay history,
     # oldest first, and what the pay change form can offer them.
     def show

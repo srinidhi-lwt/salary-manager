@@ -26,6 +26,9 @@ class EmployeeSearch
     Result.new(employees:, total:, page:, per_page:)
   end
 
+  # Everyone the filters find, in the same order, for the download.
+  def everyone = sorted(filtered).includes(:country, current_salary: { job_title: :department })
+
   private
 
   attr_reader :params, :today
