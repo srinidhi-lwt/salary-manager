@@ -47,6 +47,10 @@ describe('activeFilters', () => {
     ])
   })
 
+  it('names employees on notice', () => {
+    expect(activeFilters({ ...DEFAULT_QUERY, status: 'on_notice' }, options).map((f) => f.label)).toEqual(['On notice'])
+  })
+
   it('removing a department also removes its job titles', () => {
     const query = { ...DEFAULT_QUERY, departments: [1, 2], jobTitles: [11, 20] }
     const engineering = activeFilters(query, options).find((f) => f.label === 'Engineering')

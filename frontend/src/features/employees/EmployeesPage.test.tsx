@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { Employee } from '../../api/employees'
 import type { FilterOptions } from '../../api/filterOptions'
@@ -42,11 +42,6 @@ function fakeApi(employees: Employee[] = [ananya]) {
 
 const employeeRequests = (fetchMock: ReturnType<typeof fakeApi>) =>
   fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith('/api/employees'))
-
-afterEach(() => {
-  vi.unstubAllGlobals()
-  window.history.replaceState(null, '', '/')
-})
 
 describe('EmployeesPage', () => {
   it('lists active people, 50 a page, with the match count', async () => {
@@ -93,18 +88,6 @@ describe('EmployeesPage', () => {
     await screen.findByText('Ananya Rao')
     const link = screen.getByRole('link', { name: 'Download to Excel' })
     expect(link.getAttribute('href')).toMatch(/^\/api\/employees\/export\?status=active&country=IN/)
-  })
-
-  it('lists the people on notice', async () => {
-    const fetchMock = fakeApi()
-    renderWithProviders(<EmployeesPage />)
-    await screen.findByText('Ananya Rao')
-
-    await userEvent.click(screen.getByRole('radio', { name: 'On notice' }))
-
-    await waitFor(() => expect(employeeRequests(fetchMock).at(-1)).toContain('status=on_notice'))
-    expect(window.location.search).toBe('?status=on_notice')
-    expect(screen.getByRole('button', { name: 'Remove On notice' })).toBeInTheDocument()
   })
 
   it('says when no one matches, and Clear filters starts over', async () => {

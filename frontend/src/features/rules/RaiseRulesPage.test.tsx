@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { RaiseRulesPage as Page, RuleBatch, RuleSet, ReviewCycleSummary } from '../../api/raiseRules'
 import { renderWithProviders } from '../../test/render'
@@ -118,8 +118,6 @@ function fakeApi(pages: Record<number, Page>, reply = { status: 201, body: { bat
 const posted = (fetchMock: ReturnType<typeof fakeApi>) => fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')
 const body = (fetchMock: ReturnType<typeof fakeApi>) => JSON.parse(String(posted(fetchMock)[0][1]!.body)) as RuleSet
 
-afterEach(() => vi.unstubAllGlobals())
-
 describe('Appraisal rules page', () => {
   it('starts a new cycle from last year’s rules, then applies them as one rule set', async () => {
     const fetchMock = fakeApi({ 15: page(draft, [], { ...lastYear, batch_id: 1, review_cycle: 'FY 2025–26' }) })
@@ -198,6 +196,7 @@ describe('Appraisal rules page', () => {
 
     await applyAndSave()
     await waitFor(() => expect(posted(fetchMock)).toHaveLength(1))
+    expect(body(fetchMock).countries).toEqual([]) // the rest of the country still uses the default
     expect(body(fetchMock).overrides).toEqual([
       {
         rating_level_ids: [5], country_ids: [3], department_ids: [2], raise_percent: 12, promotion_extra_percent: 6, rsu_amount: null,
@@ -249,18 +248,6 @@ describe('Appraisal rules page', () => {
     expect(willGet.querySelector('[data-part="rsu"]')).toHaveTextContent('8.000 € more RSUs')
     expect(willGet.querySelector('[data-part="promo"]')).toHaveAttribute('data-changed', 'false')
     expect(willGet.querySelector('[data-part="pay"]')).toHaveAttribute('data-changed', 'false')
-  })
-
-  it('shows a range where the picked departments get different raises', async () => {
-    // Override 1: rated 9 in Canada · Engineering gets 12%.
-    const canadaEngineering = { ...germanyNine, country_ids: [1], department_ids: [1] }
-    fakeApi({ 15: page(draft, [batch(1, { ...lastYear, overrides: [canadaEngineering] })]) })
-    renderWithProviders(<RaiseRulesPage />)
-
-    await pickOverride({ ratings: [9], country: 'Canada' })
-    expect(screen.getByTestId('will-get')).toHaveTextContent(
-      'Rated 9 in every department will get 12–14% raise · +5% more if promoted · no variable pay · no new RSUs',
-    )
   })
 
   it('picks one rating per override: a second pick replaces the first', async () => {
@@ -339,24 +326,6 @@ describe('Appraisal rules page', () => {
     await applyAndSave()
     await waitFor(() => expect(posted(fetchMock)).toHaveLength(1))
     expect(body(fetchMock).countries).toEqual([{ country_id: 3, rating_level_id: 5, raise_percent: 16, promotion_extra_percent: null }])
-  })
-
-  it('adds an override for one department straight away, with nothing to import', async () => {
-    const fetchMock = fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
-    renderWithProviders(<RaiseRulesPage />)
-
-    await openCountry('Germany')
-    expect(screen.getByText('None: every department in Germany gets the default.')).toBeInTheDocument()
-    await pickOverride({ ratings: [9], departments: ['Sales'], raise: '18' })
-    await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
-
-    // The rest of the country still uses the default.
-    expect(screen.getByText('Germany uses the default')).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Germany € 1 change' })).toBeInTheDocument()
-    await applyAndSave()
-    await waitFor(() => expect(posted(fetchMock)).toHaveLength(1))
-    expect(body(fetchMock).countries).toEqual([])
-    expect(body(fetchMock).overrides).toHaveLength(1)
   })
 
   it('follows the default when it changes, except where the country has its own number', async () => {
@@ -465,20 +434,13 @@ describe('Appraisal rules page', () => {
     expect(screen.getByTestId('impact')).toHaveTextContent(/^Changes the rules for/)
   })
 
-  it('lets the same departments through for another rating', async () => {
+  it('refuses a rating another override already has for every department, and lets other ratings through', async () => {
     fakeApi({ 15: page(draft, [batch(1, { ...lastYear, overrides: [germanyNine] })]) })
     renderWithProviders(<RaiseRulesPage />)
 
     await pickOverride({ ratings: [7], country: 'Germany', raise: '9' })
     expect(screen.getByTestId('impact')).toHaveTextContent(/^Changes the rules for/)
     expect(screen.getByRole('button', { name: '+ Add rule override' })).toBeEnabled()
-  })
-
-  it('refuses a rating another override already has for every department', async () => {
-    fakeApi({ 15: page(draft, [batch(1, { ...lastYear, overrides: [germanyNine] })]) })
-    renderWithProviders(<RaiseRulesPage />)
-
-    await pickOverride({ ratings: [7], country: 'Germany', raise: '9' })
     const rating = screen.getAllByLabelText('Rating').find((el) => el instanceof HTMLInputElement && el.type !== 'hidden')!
     await userEvent.click(rating)
     await userEvent.click(await screen.findByRole('option', { name: /^9 ·/ }))

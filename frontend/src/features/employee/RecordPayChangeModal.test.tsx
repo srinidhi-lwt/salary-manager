@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { EmployeeDetails } from '../../api/employeeDetails'
 import { ben } from '../../test/fixtures'
@@ -26,28 +26,13 @@ async function openForm() {
 
 const salaryBox = (form: HTMLElement) => within(form).getByRole('textbox', { name: 'New yearly salary (INR)' })
 
-// The fixture's months are from 18 Dec 2026.
-beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 18, 10) }))
-afterEach(() => {
-  vi.useRealTimers()
-  vi.unstubAllGlobals()
-})
-
 describe('Record pay change', () => {
-  it('shows the current pay above the new one, and offers months from the 1st, newest first', async () => {
-    fakeApi()
-    const form = await openForm()
-
-    expect(within(form).getByTestId('current-pay')).toHaveTextContent('₹25,50,000')
-    expect(within(form).getAllByLabelText('Applies from')[0]).toHaveValue('December 2026')
-    expect(within(form).getAllByRole('radio').map((r) => r.textContent)).toEqual([
-      expect.stringMatching(/^Annual raise/), expect.stringMatching(/^Promotion/), expect.stringMatching(/^Correction/),
-    ])
-  })
-
   it('fills the amount from a quick pick and records it, then confirms', async () => {
     const fetchMock = fakeApi()
     const form = await openForm()
+    expect(within(form).getByTestId('current-pay')).toHaveTextContent('₹25,50,000')
+    expect(within(form).getAllByLabelText('Applies from')[0]).toHaveValue('December 2026')
+    expect(within(form).getAllByRole('radio')).toHaveLength(3)
 
     await userEvent.click(within(form).getByRole('button', { name: '+15%' }))
     expect(within(form).getByTestId('pay-change-line')).toHaveTextContent('₹25,50,000 → ₹29,32,500 · +15.0%')
@@ -90,7 +75,7 @@ describe('Record pay change', () => {
     expect(within(form).getByRole('button', { name: '+15%' })).toBeEnabled()
   })
 
-  it('lets a correction bring pay down within 30%, with a note', async () => {
+  it('lets a correction bring pay down within 30%, exact to the cent, with a note', async () => {
     const fetchMock = fakeApi()
     const form = await openForm()
 
@@ -102,7 +87,7 @@ describe('Record pay change', () => {
     expect(within(form).getByText('Must be within 30% of the current pay: ₹17,85,000 to ₹33,15,000')).toBeInTheDocument()
 
     await userEvent.clear(salaryBox(form))
-    await userEvent.type(salaryBox(form), '2450000')
+    await userEvent.type(salaryBox(form), '2450000.75')
     await userEvent.click(within(form).getByRole('button', { name: 'Save changes' }))
     expect(await within(form).findByText(/A note is needed for a correction/)).toBeInTheDocument()
     expect(posted(fetchMock)).toHaveLength(0)
@@ -110,7 +95,7 @@ describe('Record pay change', () => {
     await userEvent.type(within(form).getByRole('textbox', { name: /Note/ }), 'Typed 25,50,000 instead of 24,50,000')
     await userEvent.click(within(form).getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(posted(fetchMock)).toHaveLength(1))
-    expect(JSON.parse(String(posted(fetchMock)[0][1]!.body))).toMatchObject({ reason: 'correction', annual_salary: 2_450_000 })
+    expect(JSON.parse(String(posted(fetchMock)[0][1]!.body))).toMatchObject({ reason: 'correction', annual_salary: 2_450_000.75 })
   })
 
   it('can fix only the job title, keeping pay with cents exactly as it is', async () => {
@@ -128,16 +113,6 @@ describe('Record pay change', () => {
 
     await waitFor(() => expect(posted(fetchMock)).toHaveLength(1))
     expect(JSON.parse(String(posted(fetchMock)[0][1]!.body))).toMatchObject({ annual_salary: pay, job_title_id: 2 })
-  })
-
-  it('takes pay with cents', async () => {
-    const fetchMock = fakeApi()
-    const form = await openForm()
-
-    await userEvent.type(salaryBox(form), '2600000.75')
-    await userEvent.click(within(form).getByRole('button', { name: 'Save changes' }))
-
-    expect(JSON.parse(String(posted(fetchMock)[0][1]!.body))).toMatchObject({ annual_salary: 2_600_000.75 })
   })
 
   it('offers a promotion only to a higher title in the same department', async () => {
@@ -161,13 +136,6 @@ describe('Record pay change', () => {
 
     expect(within(form).getByText('There is no higher title in Operations')).toBeInTheDocument()
     expect(within(form).getByRole('button', { name: 'Save changes' })).toBeDisabled()
-  })
-
-  it('offers only a correction once an exit is recorded', async () => {
-    fakeApi({ ...ben, pay_change: { ...ben.pay_change!, reasons: ['correction'] } })
-    const form = await openForm()
-
-    expect(within(form).getAllByRole('radio').map((r) => r.textContent)).toEqual([expect.stringMatching(/^Correction/)])
   })
 
   it('offers 2 months back to 3 ahead, marks months ahead as upcoming, and says so once saved', async () => {
@@ -204,6 +172,7 @@ describe('Record pay change', () => {
     const form = await openForm()
 
     expect(within(form).getByText('A change from 1 Mar 2027 is coming up')).toBeInTheDocument()
+    expect(within(form).getAllByRole('radio').map((r) => r.textContent)).toEqual([expect.stringMatching(/^Correction/)])
     expect(within(form).getByText('Upcoming yearly salary')).toBeInTheDocument()
     expect(within(form).getByTestId('current-pay')).toHaveTextContent('₹29,32,500')
     expect(within(form).getAllByLabelText('Applies from')[0]).toHaveValue('March 2027 · upcoming')

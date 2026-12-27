@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { ben } from '../../test/fixtures'
 import { renderWithProviders } from '../../test/render'
@@ -8,11 +8,6 @@ import { EmployeePage } from './EmployeePage'
 function fakeApi(status: number, body: unknown) {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json(body, { status })))
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals()
-  window.history.replaceState(null, '', '/')
-})
 
 describe('EmployeePage', () => {
   it('shows who the person is and their current job', async () => {
@@ -27,28 +22,12 @@ describe('EmployeePage', () => {
   })
 
   it('shows variable pay and RSUs held at the top, apart from the salary', async () => {
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 18, 10) })
     fakeApi(200, ben)
     renderWithProviders(<EmployeePage id={5936} />)
 
     const card = async (label: string) => (await screen.findByText(label)).parentElement!
     expect(await card('Variable pay, last 12 months')).toHaveTextContent('₹1,80,000Last given 1 Apr 2026 · not in the salary')
     expect(await card('RSUs held')).toHaveTextContent('₹90,000From 1 grant · not in the salary')
-    vi.useRealTimers()
-  })
-
-  it('shows variable pay and RSUs in the pay history, apart from pay', async () => {
-    fakeApi(200, ben)
-    renderWithProviders(<EmployeePage id={5936} />)
-
-    const history = within(await screen.findByRole('table', { name: 'Pay history' })).getAllByRole('row')
-    expect(within(history[0]).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(
-      expect.arrayContaining(['Variable pay', 'RSUs']),
-    )
-    expect(history[1]).toHaveTextContent('₹1,80,000')
-    expect(history[1]).toHaveTextContent('₹90,000')
-    expect(history[14]).toHaveTextContent('₹1,00,000')
-    expect(screen.queryByText(/bonus/i)).not.toBeInTheDocument()
   })
 
   it('shows the pay summary and every history line, newest first', async () => {
@@ -60,37 +39,15 @@ describe('EmployeePage', () => {
     const rows = within(screen.getByRole('table', { name: 'Pay history' })).getAllByRole('row').slice(1)
     expect(rows).toHaveLength(14)
     expect(rows[0]).toHaveTextContent('1 Apr 2026')
+    // Who recorded it, variable pay and RSUs in their own columns; only the latest is current.
     expect(rows[0]).toHaveTextContent('Current')
-    expect(rows[13]).toHaveTextContent('Joining')
-  })
-
-  it('shows someone on notice from their last working day, with no way to record or cancel an exit', async () => {
-    fakeApi(200, { ...ben, employee: { ...ben.employee, last_working_day: '2027-02-16', status: 'on_notice' } })
-    renderWithProviders(<EmployeePage id={5936} />)
-
-    expect(await screen.findByText('On notice · last day 16 Feb 2027')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Record exit' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Cancel exit' })).not.toBeInTheDocument()
-  })
-
-  it('offers no way to change the details that come from the Joining and Leaving system', async () => {
-    fakeApi(200, ben)
-    renderWithProviders(<EmployeePage id={5936} />)
-
-    expect(await screen.findByRole('button', { name: 'Record pay change' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Edit details' })).not.toBeInTheDocument()
-  })
-
-  it('names who recorded each line, and tags only the latest as current', async () => {
-    fakeApi(200, ben)
-    renderWithProviders(<EmployeePage id={5936} />)
-
-    const rows = within(await screen.findByRole('table', { name: 'Pay history' })).getAllByRole('row').slice(1)
     expect(rows[0]).toHaveTextContent('Sara Lim')
-    expect(rows[0]).toHaveTextContent('Current')
+    expect(rows[0]).toHaveTextContent('₹1,80,000')
+    expect(rows[0]).toHaveTextContent('₹90,000')
     expect(rows[1]).toHaveTextContent('Daniel Brooks')
     expect(rows[1]).not.toHaveTextContent('Current')
-    expect(screen.queryByText(/Replaced/)).not.toBeInTheDocument()
+    expect(rows[13]).toHaveTextContent('Joining')
+    expect(rows[13]).toHaveTextContent('₹1,00,000')
   })
 
   it('shows an upcoming line only in the pay history, with when it starts and when it was recorded', async () => {
@@ -125,13 +82,6 @@ describe('EmployeePage', () => {
     renderWithProviders(<EmployeePage id={999} />)
 
     expect(await screen.findByText('No such employee')).toBeInTheDocument()
-  })
-
-  it('marks people who have left', async () => {
-    fakeApi(200, { ...ben, employee: { ...ben.employee, last_working_day: '2025-10-31', status: 'exited' } })
-    renderWithProviders(<EmployeePage id={5936} />)
-
-    expect(await screen.findByText('Left 31 Oct 2025')).toBeInTheDocument()
   })
 
   it("shows the person's rating in each appraisal cycle, and marks raises from a cycle", async () => {

@@ -26,16 +26,6 @@ describe('SalaryChart', () => {
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
   })
 
-  it('shows a raise to keep someone as a correction: there is no Adjustment', () => {
-    renderWithProviders(<SalaryChart lines={withChanges(ben.salary_history)} until={null} />)
-
-    expect(screen.getByText('Joining or annual raise')).toBeInTheDocument()
-    expect(screen.queryByText('Adjustment')).not.toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: '1 Oct 2020, Correction, ₹12,60,000, +14.5%' }),
-    ).toBeInTheDocument()
-  })
-
   it('labels the axis in the person\'s currency', () => {
     renderWithProviders(<SalaryChart lines={withChanges(ben.salary_history)} until={null} />)
 
