@@ -1,0 +1,13 @@
+.DS_Store
+.env*
+.vercel
+
+# Rails
+/backend/.bundle
+/backend/log/*
+/backend/tmp/*
+/backend/config/master.key
+/backend/public/assets/
+/backend/public/*.svg
+!/backend/log/.keep
+!/backend/tmp/.keep
