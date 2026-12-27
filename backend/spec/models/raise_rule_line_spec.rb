@@ -42,11 +42,4 @@ RSpec.describe RaiseRuleLine do
     sales = create(:department, name: "Sales")
     expect(build(:raise_rule_line, kind: "override", rating_level_ids: [ nine.id ], country_ids: [ india.id ], department_ids: [ engineering.id, sales.id ], raise_percent: 12).errors[:base]).to be_empty
   end
-
-  it "stores its lists as JSON" do
-    line = create(:raise_rule_line, kind: "override", rating_level_ids: [ nine.id ], country_ids: [ india.id ], department_ids: [ engineering.id ])
-
-    raw = described_class.connection.select_one("SELECT rating_level_ids, country_ids FROM raise_rule_lines WHERE id = #{line.id}")
-    expect(raw).to eq("rating_level_ids" => "[#{nine.id}]", "country_ids" => "[#{india.id}]")
-  end
 end

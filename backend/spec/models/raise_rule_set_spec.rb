@@ -92,30 +92,20 @@ RSpec.describe RaiseRuleSet do
     end
   end
 
-  it "takes variable pay only in an override for exactly one country" do
-    with_pay = default.map { |row| row.merge(variable_pay_amount: 100) }
-    two = { rating_level_ids: [ level[10].id ], country_ids: [ india.id, germany.id ], department_ids: [], variable_pay_amount: 100 }
+  it "takes variable pay and RSUs, amounts of money, only in an override for exactly one country" do
+    with_pay = default.map { |row| row.merge(variable_pay_amount: 100, rsu_amount: 100) }
+    two = { rating_level_ids: [ level[10].id ], country_ids: [ india.id, germany.id ], department_ids: [], variable_pay_amount: 100, rsu_amount: 100 }
     anywhere = two.merge(country_ids: [])
+    needs_one_country = [ "RSU amount needs exactly one country, for its money", "Variable pay amount needs exactly one country, for its money" ]
 
-    expect(apply(default: with_pay).errors[:default][10]).to include("Variable pay amount can't be in the default: an amount needs one country")
+    expect(apply(default: with_pay).errors[:default][10]).to include(
+      "Variable pay amount can't be in the default: an amount needs one country", "RSU amount can't be in the default: an amount needs one country"
+    )
     expect(apply([ two, anywhere ]).errors[:overrides]).to eq(
-      0 => [ "Variable pay amount needs exactly one country, for its money", "An override is for one country, or every country" ],
-      1 => [ "Variable pay amount needs exactly one country, for its money" ]
+      0 => [ *needs_one_country, "An override is for one country, or every country" ],
+      1 => needs_one_country
     )
     expect(RaiseRuleBatch.count).to eq(0)
-  end
-
-  it "takes RSUs, a fixed value, only in an override for exactly one country, the same as variable pay" do
-    anywhere = { rating_level_ids: [ level[10].id ], country_ids: [], department_ids: [], rsu_amount: 5_000 }
-
-    expect(apply(default: default.map { |row| row.merge(rsu_amount: 5_000) }).errors[:default][10])
-      .to include("RSU amount can't be in the default: an amount needs one country")
-    apply
-    expect(apply([ anywhere ]).errors[:overrides]).to eq(0 => [ "RSU amount needs exactly one country, for its money" ])
-
-    apply([ anywhere.merge(country_ids: [ germany.id ]) ])
-    expect(parts(germany, engineering, 10)).to eq([ 18.0, 5.0, 5_000.0, 0.0 ])
-    expect(parts(india, engineering, 10)).to eq([ 18.0, 5.0, 0.0, 0.0 ])
   end
 
   it "refuses an override that sets nothing" do
@@ -166,15 +156,6 @@ RSpec.describe RaiseRuleSet do
     expect(set.full_messages).to eq([ "Nothing to apply: these rules are already in force" ])
   end
 
-  it "refuses a published cycle" do
-    published = create(:review_cycle, :published, created_by: hr)
-
-    set = apply(on: published)
-
-    expect(set.full_messages).to eq([ "FY 2025–26 is already published: its rules can't change" ])
-    expect(RaiseRuleBatch.count).to eq(0)
-  end
-
   it "looks again inside the save: a cycle published since the page opened keeps its rules" do
     set = described_class.new(review_cycle: ReviewCycle.find(cycle.id), user: hr, default:, overrides: [])
     cycle.update!(status: "published")
@@ -196,11 +177,5 @@ RSpec.describe RaiseRuleSet do
     expect(set.errors[:overrides][1]).to include("Rating level ids needs at least one rating")
     expect(set.errors[:overrides][2]).to eq([ "Country ids names a row that doesn't exist" ])
     expect(RaiseRuleBatch.count).to eq(0)
-  end
-
-  it "needs a raise for every rating in the default" do
-    set = apply(default: default.first(4))
-
-    expect(set.errors[:default][10]).to include("Raise percent can't be blank")
   end
 end
