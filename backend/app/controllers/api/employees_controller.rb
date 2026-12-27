@@ -9,5 +9,40 @@ module Api
         meta: { total: result.total, page: result.page, per_page: result.per_page }
       }
     end
+
+    # GET /api/employees/:id: one employee with their whole pay history,
+    # oldest first, and what the pay change form can offer them.
+    def show
+      employee = Employee.includes(:country, current_salary: { job_title: :department }).find(params[:id])
+      today = Date.current
+      history = employee.salary_histories.includes(:recorded_by, job_title: :department).to_a
+      current = history.reverse.find { |line| line.added_on <= today }
+
+      render json: {
+        employee: EmployeeSerializer.new(employee).as_json,
+        salary_history: history.map { |line| SalaryHistorySerializer.new(line, current: line.equal?(current), today:).as_json },
+        pay_change: history.any? ? pay_change_options(employee, history.last) : nil
+      }
+    end
+
+    private
+
+    # base: the line a change follows, which may be upcoming.
+    def pay_change_options(employee, base)
+      titles = JobTitle.where(department_id: base.job_title.department_id).order(:level)
+      choices = ->(list) { list.map { |title| { id: title.id, title: title.title } } }
+
+      {
+        reasons: SalaryChange.reasons_for(employee),
+        months: SalaryChange.months_for(employee),
+        max_change_percent: RaiseLimit::PERCENT,
+        highest_by_month: SalaryChange.highest_by_month(employee).transform_values { |pay| SalaryHistory.money(pay) },
+        base: { annual_salary: SalaryHistory.money(base.annual_salary), added_on: base.added_on, job_title: base.job_title.title,
+                upcoming: base.added_on > Date.current },
+        current_job_title_id: base.job_title_id,
+        promotion_titles: choices[titles.select { |title| title.senior_to?(base.job_title) }],
+        correction_titles: choices[titles]
+      }
+    end
   end
 end
