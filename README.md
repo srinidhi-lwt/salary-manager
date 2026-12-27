@@ -7,9 +7,9 @@ A web app for an HR Manager to manage pay for 10,000 employees in six countries,
 ## What you can do
 
 - **Overview**: active employees month by month, and pay by country, department, job and time at ACME
-- **Employees & salaries**: find anyone, see their pay history, record a pay change or add RSUs
+- **Employees & salaries**: find anyone, see their pay history, record a pay change, or add RSUs or variable pay
 - **Appraisal cycles**: set raises by rating, review them, and publish them all at once
-- **Pay changes**: every raise, promotion, correction and RSU grant, with filters
+- **Pay changes**: every raise, promotion, correction, RSU grant and variable pay, with filters
 - **Download to Excel** from the lists
 
 **No login, on purpose.** There is one user and only made-up data. Anyone with the link can change the sample data. Login is needed before real salaries go in.

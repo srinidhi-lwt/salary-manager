@@ -20,7 +20,7 @@ One thing: **pay**. Who works here, their ratings, and payroll belong to other A
 |---|---|
 | **Employees**: search, filters, 50 a page | Replaces scrolling a spreadsheet |
 | **One employee**: pay history, growth chart, ratings | "How has their pay grown?" |
-| **Record a pay change**: raise, promotion or correction, up to 30% in 12 months; or add RSUs by hand | Safe changes. Nothing is ever overwritten |
+| **Record a pay change**: raise, promotion or correction, up to 30% in 12 months; or add RSUs or variable pay by hand | Safe changes. Nothing is ever overwritten |
 | **Yearly appraisal cycle**: rules by rating, country and team; review; publish | One rule per group, not 10,000 typed raises |
 | **Overview**: employees by month; pay by country, department, job and time at ACME | The main question: how do we pay our employees? |
 | **Pay changes**: every raise, promotion and correction, with filters | "What was corrected this year?" |

@@ -58,7 +58,7 @@ An employee's pay today is their latest `salary_histories` line dated today or e
 - Raises and promotions can add up to 30% in any 12 months. Appraisal raises don't count. A raise that was corrected counts as corrected.
 - A correction is within 30% either way, needs a note, and is the only way pay goes down.
 - Once a last working day is known, or while a change is upcoming, only a correction is allowed.
-- RSUs can be added to any employee, contractors too, from this month or up to 2 back. The salary stays the same. A saved grant can't be taken back.
+- RSUs and variable pay can be added by hand to any employee, contractors too, from this month or up to 2 back. The salary stays the same. Once saved, neither can be taken back.
 
 **Appraisal cycles**
 - Run April to March, are published oldest first, and raise pay from the next 1 April.
