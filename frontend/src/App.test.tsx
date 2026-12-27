@@ -1,14 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import App from './App'
 import { renderWithProviders } from './test/render'
-
-afterEach(() => {
-  vi.unstubAllGlobals()
-  window.history.replaceState(null, '', '/')
-})
 
 describe('Main menu', () => {
   it('has every screen behind one button on a small screen, marking the one you are on', async () => {

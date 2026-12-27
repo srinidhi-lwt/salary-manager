@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ActiveMonth, Overview } from '../../api/overview'
 import type { PayInsights } from '../../api/payInsights'
@@ -60,7 +60,6 @@ const rows = (table: string) => within(screen.getByRole('table', { name: table }
 const bars = (name: string) => within(screen.getByRole('list', { name })).getAllByRole('listitem').map((row) => row.textContent)
 
 beforeEach(() => window.history.replaceState(null, '', '/overview'))
-afterEach(() => vi.unstubAllGlobals())
 
 describe('OverviewPage', () => {
   it('opens on active employees, month by month', async () => {

@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { PayChangeRow } from '../../api/payChanges'
 import { renderWithProviders } from '../../test/render'
@@ -32,7 +32,6 @@ const choose = async (label: string, option: string) => {
 }
 
 beforeEach(() => window.history.replaceState(null, '', '/pay-changes'))
-afterEach(() => vi.unstubAllGlobals())
 
 describe('Pay changes page', () => {
   it('lists each change with the pay and job before it', async () => {

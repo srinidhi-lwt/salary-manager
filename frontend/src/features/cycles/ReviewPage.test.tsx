@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { ReviewCycleSummary } from '../../api/raiseRules'
 import type { Publication, PublicationLine } from '../../api/cycles'
@@ -55,8 +55,6 @@ function fakeApi({ publication = india, status = 'draft' }: { publication?: Publ
 }
 
 const rows = () => within(screen.getByRole('table', { name: 'India · Engineering' })).getAllByRole('row')
-
-afterEach(() => vi.unstubAllGlobals())
 
 describe('Review page', () => {
   it('opens on the first country and department, with each person before and after, and no filters', async () => {

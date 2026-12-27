@@ -1,12 +1,10 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { renderWithProviders } from '../test/render'
 import { Link } from './Link'
 import { matchRoute, navigate, useRoute } from './router'
-
-afterEach(() => window.history.replaceState(null, '', '/'))
 
 describe('matchRoute', () => {
   it('knows the list and an employee page', () => {

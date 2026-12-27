@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { ReviewCycleSummary } from '../../api/raiseRules'
 import type { CyclePage as Page } from '../../api/cycles'
@@ -36,8 +36,6 @@ function fakeApi() {
     ),
   ))
 }
-
-afterEach(() => vi.unstubAllGlobals())
 
 describe('Appraisal cycles', () => {
   it('lists each cycle with the people in it, linking to its page', async () => {

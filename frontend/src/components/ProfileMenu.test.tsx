@@ -1,12 +1,10 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { renderWithProviders } from '../test/render'
 import { initials } from '../lib/format'
 import { ProfileMenu } from './ProfileMenu'
-
-afterEach(() => vi.unstubAllGlobals())
 
 describe('ProfileMenu', () => {
   it('shows the person the app acts as, by name and role, the same as on what they record', async () => {
