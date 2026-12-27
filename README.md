@@ -90,6 +90,8 @@ cd frontend && npm test && npm run lint && npm run build
 
 GitHub runs the same checks on every push.
 
+Every test runs at the same fixed moment, 23 Dec 2026, so the result doesn't depend on the day, the time zone or the order. The database's clock follows it too (`backend/spec/support/fixed_clock.rb`).
+
 ## Read more
 
 - [Requirements](docs/01-requirements.md): goal, scope, what's left out and why
