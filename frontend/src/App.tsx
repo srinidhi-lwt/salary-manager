@@ -6,6 +6,7 @@ import { Logo } from './components/Logo'
 import { ProfileMenu } from './components/ProfileMenu'
 import { EmployeePage } from './features/employee/EmployeePage'
 import { EmployeesPage } from './features/employees/EmployeesPage'
+import { OverviewPage } from './features/overview/OverviewPage'
 import { CyclePage } from './features/cycles/CyclePage'
 import { ReviewPage } from './features/cycles/ReviewPage'
 import { CyclesPage } from './features/cycles/CyclesPage'
@@ -18,6 +19,7 @@ import { navigate, useRoute } from './lib/router'
 // its rules and its pay changes, so neither is in the menu; the list of every
 // pay change opens from Appraisal cycles.
 const SCREENS: { to: string; label: string; routes: Route['name'][] }[] = [
+  { to: '/overview', label: 'Overview', routes: ['overview'] },
   { to: '/', label: 'Employees & salaries', routes: ['list', 'employee'] },
   { to: '/cycles', label: 'Appraisal cycles', routes: ['cycles', 'cycle', 'cycle_review', 'raise_rules', 'pay_changes'] },
 ]
@@ -51,6 +53,7 @@ export default function App() {
           {route.name === 'employee' && <EmployeePage key={route.id} id={route.id} />}
           {route.name === 'raise_rules' && <RaiseRulesPage />}
           {route.name === 'cycles' && <CyclesPage />}
+          {route.name === 'overview' && <OverviewPage />}
           {route.name === 'cycle' && <CyclePage key={route.id} id={route.id} />}
           {route.name === 'cycle_review' && <ReviewPage key={route.id} id={route.id} />}
           {route.name === 'not_found' && <NotFound />}
