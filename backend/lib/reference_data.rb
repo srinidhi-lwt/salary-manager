@@ -46,13 +46,18 @@ module ReferenceData
 
   module_function
 
-  def load!
+  # countries (codes) and departments (names) load only some.
+  def load!(countries: nil, departments: nil)
     ActiveRecord::Base.transaction do
       COUNTRIES.each do |code, name, currency|
+        next if countries&.exclude?(code)
+
         Country.find_or_initialize_by(code:).update!(name:, currency:)
       end
 
       JOB_TITLES.each do |department_name, titles|
+        next if departments&.exclude?(department_name)
+
         department = Department.find_or_create_by!(name: department_name)
         titles.each.with_index(1) do |title, level|
           JobTitle.find_or_initialize_by(title:).update!(department:, level:)
