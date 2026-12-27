@@ -4,6 +4,10 @@ class Employee < ApplicationRecord
 
   belongs_to :country
   has_many :salary_histories, -> { chronological }, dependent: :restrict_with_exception, inverse_of: :employee
+  has_one :current_salary, inverse_of: :employee
+  # A change recorded ahead of its date.
+  has_one :upcoming_salary, -> { where(added_on: Date.current.tomorrow..).order(id: :desc) },
+          class_name: "SalaryHistory", inverse_of: false
 
   normalizes :email, with: ->(email) { email.strip.downcase }
   normalizes :full_name, with: ->(name) { name.squish }
@@ -26,6 +30,8 @@ class Employee < ApplicationRecord
 
   def code = id && format(CODE_FORMAT, id)
   def currency = country&.currency
+  def job_title = current_salary&.job_title
+  def department = job_title&.department
 
   def leaving? = last_working_day.present?
   def exited?(today = Date.current) = leaving? && last_working_day < today

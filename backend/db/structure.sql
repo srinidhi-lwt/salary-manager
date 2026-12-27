@@ -104,6 +104,50 @@ ALTER SEQUENCE public.countries_id_seq OWNED BY public.countries.id;
 
 
 --
+-- Name: salary_histories; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.salary_histories (
+    id bigint NOT NULL,
+    employee_id bigint NOT NULL,
+    country_id bigint NOT NULL,
+    job_title_id bigint NOT NULL,
+    annual_salary numeric(14,2) NOT NULL,
+    currency character varying(3) NOT NULL,
+    added_on date NOT NULL,
+    reason character varying NOT NULL,
+    note text,
+    recorded_by_id bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT annual_salary_positive CHECK ((annual_salary > (0)::numeric)),
+    CONSTRAINT correction_has_a_note CHECK ((((reason)::text <> 'correction'::text) OR (btrim(note) <> ''::text))),
+    CONSTRAINT reason_allowed CHECK (((reason)::text = ANY ((ARRAY['joining'::character varying, 'annual_raise'::character varying, 'promotion'::character varying, 'correction'::character varying])::text[])))
+);
+
+
+--
+-- Name: current_salaries; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.current_salaries WITH (security_invoker='true') AS
+ SELECT id,
+    employee_id,
+    country_id,
+    job_title_id,
+    annual_salary,
+    currency,
+    added_on,
+    reason,
+    note,
+    recorded_by_id,
+    created_at
+   FROM public.salary_histories s
+  WHERE ((added_on <= ((now() AT TIME ZONE 'Asia/Kolkata'::text))::date) AND (NOT (EXISTS ( SELECT 1
+           FROM public.salary_histories later
+          WHERE ((later.employee_id = s.employee_id) AND (later.added_on <= ((now() AT TIME ZONE 'Asia/Kolkata'::text))::date) AND (later.id > s.id))))));
+
+
+--
 -- Name: departments; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -204,28 +248,6 @@ CREATE SEQUENCE public.job_titles_id_seq
 --
 
 ALTER SEQUENCE public.job_titles_id_seq OWNED BY public.job_titles.id;
-
-
---
--- Name: salary_histories; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.salary_histories (
-    id bigint NOT NULL,
-    employee_id bigint NOT NULL,
-    country_id bigint NOT NULL,
-    job_title_id bigint NOT NULL,
-    annual_salary numeric(14,2) NOT NULL,
-    currency character varying(3) NOT NULL,
-    added_on date NOT NULL,
-    reason character varying NOT NULL,
-    note text,
-    recorded_by_id bigint NOT NULL,
-    created_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT annual_salary_positive CHECK ((annual_salary > (0)::numeric)),
-    CONSTRAINT correction_has_a_note CHECK ((((reason)::text <> 'correction'::text) OR (btrim(note) <> ''::text))),
-    CONSTRAINT reason_allowed CHECK (((reason)::text = ANY ((ARRAY['joining'::character varying, 'annual_raise'::character varying, 'promotion'::character varying, 'correction'::character varying])::text[])))
-);
 
 
 --
@@ -569,6 +591,7 @@ ALTER TABLE ONLY public.employees
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261227101000'),
 ('20261227100000'),
 ('20261227094500'),
 ('20261227094000'),
