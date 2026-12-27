@@ -24,4 +24,10 @@ Rails.application.routes.draw do
     resource :filter_options, only: %i[show]
     resource :me, only: %i[show], controller: :me
   end
+
+  # Every other page address opens the React app, which does its own routing.
+  # An address with a file ending (/assets/old.js) is a missing file instead.
+  root "frontend#show"
+  get "*path", to: "frontend#show",
+               constraints: ->(request) { File.extname(request.path).empty? && !request.path.start_with?("/api/") }
 end

@@ -20,5 +20,8 @@ module Backend
     config.active_record.schema_format = :sql
 
     config.api_only = true
+
+    # The built React app, which Rails serves in production.
+    config.x.frontend_index = Rails.root.join("../frontend/dist/index.html")
   end
 end
