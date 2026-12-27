@@ -26,9 +26,27 @@ export type PaySummary = {
   promotions: number
   // When the person started their current job title.
   titleSince: string
+  // Cash paid once, so only the last 12 months count. null when none.
+  variablePay: { amount: number; paidOn: string } | null
+  // RSUs add up: every grant so far. null when none.
+  rsus: { amount: number; grants: number } | null
 }
 
-export function paySummary(lines: SalaryLine[]): PaySummary | null {
+function variablePayOf(lines: SalaryLine[], today: Date): PaySummary['variablePay'] {
+  const yearAgo = new Date(today.getFullYear() - 1, today.getMonth(), today.getDate())
+  const paid = lines.filter((l) => l.variable_pay_amount && parseDate(l.added_on) > yearAgo)
+  if (paid.length === 0) return null
+  return { amount: paid.reduce((sum, l) => sum + l.variable_pay_amount!, 0), paidOn: paid[paid.length - 1].added_on }
+}
+
+function rsusOf(lines: SalaryLine[]): PaySummary['rsus'] {
+  const grants = lines.filter((l) => l.rsu_amount)
+  if (grants.length === 0) return null
+  return { amount: grants.reduce((sum, l) => sum + l.rsu_amount!, 0), grants: grants.length }
+}
+
+// lines: up to today, so nothing upcoming is counted.
+export function paySummary(lines: SalaryLine[], today: Date = new Date()): PaySummary | null {
   if (lines.length === 0) return null
   const changes = withChanges(lines)
   const current = changes[changes.length - 1]
@@ -47,6 +65,8 @@ export function paySummary(lines: SalaryLine[]): PaySummary | null {
     annualRaises: raises.length,
     promotions: changes.filter((l) => l.reason === 'promotion').length,
     titleSince: changes[since].added_on,
+    variablePay: variablePayOf(lines, today),
+    rsus: rsusOf(lines),
   }
 }
 

@@ -26,6 +26,17 @@ describe('EmployeePage', () => {
     expect(screen.getByText('India (INR)')).toBeInTheDocument()
   })
 
+  it('shows variable pay and RSUs held at the top, apart from the salary', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 18, 10) })
+    fakeApi(200, ben)
+    renderWithProviders(<EmployeePage id={5936} />)
+
+    const card = async (label: string) => (await screen.findByText(label)).parentElement!
+    expect(await card('Variable pay, last 12 months')).toHaveTextContent('₹1,80,000Last given 1 Apr 2026 · not in the salary')
+    expect(await card('RSUs held')).toHaveTextContent('₹90,000From 1 grant · not in the salary')
+    vi.useRealTimers()
+  })
+
   it('shows variable pay and RSUs in the pay history, apart from pay', async () => {
     fakeApi(200, ben)
     renderWithProviders(<EmployeePage id={5936} />)
@@ -44,7 +55,7 @@ describe('EmployeePage', () => {
     fakeApi(200, ben)
     renderWithProviders(<EmployeePage id={5936} />)
 
-    expect(await screen.findByText('Current yearly pay')).toBeInTheDocument()
+    expect(await screen.findByText('Current yearly salary')).toBeInTheDocument()
     expect(screen.getByText('3.0×')).toBeInTheDocument()
     const rows = within(screen.getByRole('table', { name: 'Pay history' })).getAllByRole('row').slice(1)
     expect(rows).toHaveLength(14)

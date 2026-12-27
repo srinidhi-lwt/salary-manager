@@ -25,17 +25,27 @@ function Card({ label, value, detail }: { label: string; value: ReactNode; detai
 const monthYear = (iso: string) => parseDate(iso).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
 
 export function PaySummaryCards({ summary }: { summary: PaySummary }) {
-  const { current, first } = summary
+  const { current, first, variablePay, rsus } = summary
   const growthPct = (summary.growthMultiple - 1) * 100
 
   return (
-    <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
+    <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
       <Card
-        label="Current yearly pay"
+        label="Current yearly salary"
         value={formatMoney(current.annual_salary, current.currency)}
         detail={`Since ${formatDate(current.added_on)} · ${REASONS[current.reason].label.toLowerCase()}${
           current.changePct === null ? '' : ` ${formatPercent(current.changePct)}`
         }`}
+      />
+      <Card
+        label="Variable pay, last 12 months"
+        value={variablePay ? formatMoney(variablePay.amount, current.currency) : '—'}
+        detail={variablePay ? `Last given ${formatDate(variablePay.paidOn)} · not in the salary` : 'None in the last 12 months'}
+      />
+      <Card
+        label="RSUs held"
+        value={rsus ? formatMoney(rsus.amount, current.currency) : '—'}
+        detail={rsus ? `From ${rsus.grants} ${rsus.grants === 1 ? 'grant' : 'grants'} · not in the salary` : 'No RSUs yet'}
       />
       <Card
         label="Growth since joining"

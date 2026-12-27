@@ -30,6 +30,18 @@ describe('paySummary', () => {
     expect(summary.titleSince).toBe('2022-04-01')
   })
 
+  it('counts variable pay from the last 12 months only, as it is paid once', () => {
+    expect(paySummary(ben.salary_history, new Date(2026, 11, 27))!.variablePay).toEqual({ amount: 180_000, paidOn: '2026-04-01' })
+    expect(paySummary(ben.salary_history, new Date(2027, 3, 1))!.variablePay).toBeNull()
+  })
+
+  it('adds up every RSU grant, however old', () => {
+    const lines = ben.salary_history.map((l, i) => (i === 3 ? { ...l, rsu_amount: 50_000 } : l))
+
+    expect(paySummary(lines, new Date(2030, 0, 1))!.rsus).toEqual({ amount: 140_000, grants: 2 })
+    expect(paySummary(lines.slice(0, 3))!.rsus).toBeNull()
+  })
+
   it('has nothing to say without any lines', () => {
     expect(paySummary([])).toBeNull()
   })
