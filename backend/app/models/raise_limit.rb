@@ -1,7 +1,7 @@
 # How far HR can change pay by hand. Raises and promotions can add up to 30%
 # in any 12 months, however they are split; a correction can go 30% either
-# way. A raise counts as corrected: the corrections right after it replace
-# its amount.
+# way. An appraisal cycle's raises don't count. A raise counts as corrected:
+# the corrections right after it replace its amount.
 class RaiseLimit
   PERCENT = 30
   MONTHS = 12
@@ -41,6 +41,6 @@ class RaiseLimit
 
   attr_reader :lines, :pay
 
-  def counts?(line) = line.reason.in?(%w[annual_raise promotion])
+  def counts?(line) = line.review_cycle_id.nil? && line.reason.in?(%w[annual_raise promotion])
   def to_cents(amount, direction) = BigDecimal((amount * 100).public_send(direction)) / 100
 end

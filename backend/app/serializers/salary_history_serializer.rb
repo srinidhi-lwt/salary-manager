@@ -16,7 +16,10 @@ class SalaryHistorySerializer
       is_current: @current,
       upcoming: @line.added_on > @today,
       recorded_on: @line.created_at.to_date,
-      recorded_by: @line.recorded_by.name
+      recorded_by: @line.recorded_by.name,
+      review_cycle: @line.review_cycle&.name,
+      variable_pay_amount: SalaryHistory.money(@line.variable_pay_amount),
+      rsu_amount: SalaryHistory.money(@line.rsu_amount)
     }
   end
 end

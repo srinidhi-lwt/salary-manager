@@ -15,17 +15,26 @@ module Api
     def show
       employee = Employee.includes(:country, current_salary: { job_title: :department }).find(params[:id])
       today = Date.current
-      history = employee.salary_histories.includes(:recorded_by, job_title: :department).to_a
+      history = employee.salary_histories.includes(:recorded_by, :review_cycle, job_title: :department).to_a
       current = history.reverse.find { |line| line.added_on <= today }
 
       render json: {
         employee: EmployeeSerializer.new(employee).as_json,
         salary_history: history.map { |line| SalaryHistorySerializer.new(line, current: line.equal?(current), today:).as_json },
-        pay_change: history.any? ? pay_change_options(employee, history.last) : nil
+        pay_change: history.any? ? pay_change_options(employee, history.last) : nil,
+        performance_reviews: performance_reviews(employee)
       }
     end
 
     private
+
+    # Newest first.
+    def performance_reviews(employee)
+      employee.performance_reviews.joins(:review_cycle).includes(:review_cycle, :rating_level).order("review_cycles.starts_on DESC").map do |review|
+        { review_cycle: review.review_cycle.name, score: review.rating_level.score, out_of: review.rating_level.out_of,
+          label: review.rating_level.label, promoted: review.promoted, rated_on: review.rated_on }
+      end
+    end
 
     # base: the line a change follows, which may be upcoming.
     def pay_change_options(employee, base)

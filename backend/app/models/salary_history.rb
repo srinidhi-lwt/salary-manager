@@ -1,6 +1,10 @@
 # One line in an employee's pay history. A pay change adds a line and never
 # touches an earlier one, so a mistake is fixed by a correction after it.
 # A line dated after today is upcoming until its date.
+#
+# A line from an appraisal cycle can also carry variable pay (cash for one
+# year) and RSUs (a grant, added to what the employee holds); a joining line
+# can carry variable pay. Neither is ever part of the yearly salary.
 class SalaryHistory < ApplicationRecord
   include AppendOnly
 
@@ -10,13 +14,17 @@ class SalaryHistory < ApplicationRecord
   belongs_to :country
   belongs_to :job_title
   belongs_to :recorded_by, class_name: "User"
+  # The cycle that added this line; empty when HR recorded it.
+  belongs_to :review_cycle, optional: true
 
   validates :annual_salary, numericality: { greater_than: 0 }
   validates :currency, format: { with: /\A[A-Z]{3}\z/ }
   validates :added_on, presence: true
   validates :reason, inclusion: { in: REASONS }
   validates :note, presence: { message: "is needed for a correction" }, if: -> { reason == "correction" }
+  validates :variable_pay_amount, :rsu_amount, numericality: { greater_than: 0 }, allow_nil: true
   validate :at_most_two_decimals
+  validate :extras_only_where_they_are_given
 
   # Two lines can share a date; then the one saved later comes later.
   scope :chronological, -> { order(:added_on, :id) }
@@ -29,7 +37,16 @@ class SalaryHistory < ApplicationRecord
   # Pay is exact, never rounded. Checked on the value as given, because the
   # column itself would quietly round it.
   def at_most_two_decimals
-    given = BigDecimal(read_attribute_before_type_cast(:annual_salary).to_s, exception: false)
-    errors.add(:annual_salary, "can have at most 2 decimals") if given && given != given.round(2)
+    %i[annual_salary variable_pay_amount rsu_amount].each do |field|
+      given = BigDecimal(read_attribute_before_type_cast(field).to_s, exception: false)
+      errors.add(field, "can have at most 2 decimals") if given && given != given.round(2)
+    end
+  end
+
+  def extras_only_where_they_are_given
+    return if review_cycle_id
+
+    errors.add(:rsu_amount, "can only be on an appraisal cycle line") if rsu_amount
+    errors.add(:variable_pay_amount, "can only be on a joining line or an appraisal cycle line") if variable_pay_amount && reason != "joining"
   end
 end

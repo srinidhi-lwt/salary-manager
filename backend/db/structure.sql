@@ -119,9 +119,14 @@ CREATE TABLE public.salary_histories (
     note text,
     recorded_by_id bigint NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
+    review_cycle_id bigint,
+    variable_pay_amount numeric(14,2),
+    rsu_amount numeric(14,2),
     CONSTRAINT annual_salary_positive CHECK ((annual_salary > (0)::numeric)),
     CONSTRAINT correction_has_a_note CHECK ((((reason)::text <> 'correction'::text) OR (btrim(note) <> ''::text))),
-    CONSTRAINT reason_allowed CHECK (((reason)::text = ANY ((ARRAY['joining'::character varying, 'annual_raise'::character varying, 'promotion'::character varying, 'correction'::character varying])::text[])))
+    CONSTRAINT reason_allowed CHECK (((reason)::text = ANY ((ARRAY['joining'::character varying, 'annual_raise'::character varying, 'promotion'::character varying, 'correction'::character varying])::text[]))),
+    CONSTRAINT rsu_on_cycle CHECK (((rsu_amount IS NULL) OR ((rsu_amount > (0)::numeric) AND (review_cycle_id IS NOT NULL)))),
+    CONSTRAINT variable_pay_on_joining_or_cycle CHECK (((variable_pay_amount IS NULL) OR ((variable_pay_amount > (0)::numeric) AND (((reason)::text = 'joining'::text) OR (review_cycle_id IS NOT NULL)))))
 );
 
 
@@ -140,7 +145,10 @@ CREATE VIEW public.current_salaries WITH (security_invoker='true') AS
     reason,
     note,
     recorded_by_id,
-    created_at
+    created_at,
+    review_cycle_id,
+    variable_pay_amount,
+    rsu_amount
    FROM public.salary_histories s
   WHERE ((added_on <= ((now() AT TIME ZONE 'Asia/Kolkata'::text))::date) AND (NOT (EXISTS ( SELECT 1
            FROM public.salary_histories later
@@ -709,10 +717,24 @@ CREATE INDEX index_salary_histories_on_recorded_by_id ON public.salary_histories
 
 
 --
+-- Name: index_salary_histories_on_review_cycle_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_salary_histories_on_review_cycle_id ON public.salary_histories USING btree (review_cycle_id);
+
+
+--
 -- Name: index_users_on_email; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE UNIQUE INDEX index_users_on_email ON public.users USING btree (email);
+
+
+--
+-- Name: one_line_per_cycle; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX one_line_per_cycle ON public.salary_histories USING btree (employee_id, review_cycle_id) WHERE (review_cycle_id IS NOT NULL);
 
 
 --
@@ -815,6 +837,14 @@ ALTER TABLE ONLY public.salary_histories
 
 
 --
+-- Name: salary_histories fk_rails_a5642d546c; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.salary_histories
+    ADD CONSTRAINT fk_rails_a5642d546c FOREIGN KEY (review_cycle_id) REFERENCES public.review_cycles(id);
+
+
+--
 -- Name: job_titles fk_rails_a89cac1a3a; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -837,6 +867,7 @@ ALTER TABLE ONLY public.employees
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261227103000'),
 ('20261227102000'),
 ('20261227101000'),
 ('20261227100000'),
