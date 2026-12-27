@@ -3,5 +3,7 @@ Rails.application.routes.draw do
 
   namespace :api do
     resources :employees, only: %i[index]
+    resource :filter_options, only: %i[show]
+    resource :me, only: %i[show], controller: :me
   end
 end
