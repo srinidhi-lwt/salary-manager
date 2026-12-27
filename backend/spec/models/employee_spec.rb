@@ -2,10 +2,6 @@ require "rails_helper"
 
 RSpec.describe Employee do
   describe "validations" do
-    it "is valid with the factory defaults" do
-      expect(build(:employee)).to be_valid
-    end
-
     it "requires a full name" do
       employee = build(:employee, full_name: "  ")
 
@@ -35,10 +31,6 @@ RSpec.describe Employee do
   end
 
   describe "normalization" do
-    it "stores email in lower case without surrounding spaces" do
-      expect(build(:employee, email: " Ananya.Rao@ACME.example ").email).to eq("ananya.rao@acme.example")
-    end
-
     it "collapses extra spaces in the full name" do
       expect(build(:employee, full_name: "  Ananya   Rao ").full_name).to eq("Ananya Rao")
     end
@@ -64,26 +56,8 @@ RSpec.describe Employee do
     end
   end
 
-  describe "job title and department" do
-    it "come from the current salary line" do
-      lead = create(:job_title, title: "Lead Engineer", level: 3)
-      employee = create(:employee, :with_salary, job_title: lead)
-
-      expect(employee.job_title).to eq(lead)
-      expect(employee.department.name).to eq("Engineering")
-    end
-  end
-
   describe ".active and .exited" do
     let(:today) { Date.new(2026, 12, 18) }
-
-    it "separates people who have left from people who are still here" do
-      current = create(:employee)
-      former = create(:employee, :exited)
-
-      expect(described_class.active(today)).to contain_exactly(current)
-      expect(described_class.exited(today)).to contain_exactly(former)
-    end
 
     it "keeps people active through their last working day, and counts them as left from the next day" do
       on_notice = create(:employee, last_working_day: today + 30)

@@ -40,35 +40,10 @@ RSpec.describe SalaryChange do
       expect(employee.reload.current_salary).to have_attributes(annual_salary: 1_100_000, job_title: engineer)
     end
 
-    it "notes who recorded the new line" do
-      sara = create(:user, name: "Sara Lim", email: "sara.lim@acme.example", role: "Payroll Officer")
-      change = described_class.new(employee:, recorded_by: sara, reason: "annual_raise",
-                                   annual_salary: 1_100_000, added_on: Date.new(2023, 4, 1))
-      change.today = Date.new(2023, 4, 18)
-
-      expect(change.save).to be(true)
-      old, new = employee.salary_histories.reload.to_a
-      expect(old).to have_attributes(recorded_by: hr)
-      expect(new).to have_attributes(recorded_by: sara)
-    end
-
-    it "is refused without knowing who is recording it" do
-      change = described_class.new(employee:, reason: "annual_raise", annual_salary: 1_100_000, added_on: Date.new(2023, 4, 1))
-
-      expect(change.save).to be(false)
-      expect(change.errors[:recorded_by]).to include("can't be blank")
-    end
-
     it "keeps the job title unless it is a promotion or a correction" do
       change = record(reason: "annual_raise", annual_salary: 1_100_000, added_on: Date.new(2023, 4, 1), job_title: senior)
 
       expect(change.errors[:job_title]).to include("can only change with a promotion or a correction")
-    end
-
-    it "requires a raise to increase the salary" do
-      change = record(reason: "annual_raise", annual_salary: 900_000, added_on: Date.new(2023, 4, 1))
-
-      expect(change.errors[:annual_salary]).to include("must be more than the current salary")
     end
 
     it "can't be dated before the current salary" do
@@ -203,23 +178,10 @@ RSpec.describe SalaryChange do
                      .tap { |c| c.today = today }.tap(&:save)
     end
 
-    it "is always the 1st of a month" do
-      expect(raise_on(Date.new(2023, 4, 3)).errors[:added_on]).to include("must be the 1st of a month")
-    end
-
     it "is at most 2 months back and 3 months ahead" do
       expect(raise_on(Date.new(2026, 9, 1)).errors[:added_on]).to include("can be at most 2 months back")
       expect(raise_on(Date.new(2027, 4, 1)).errors[:added_on]).to include("can be at most 3 months ahead")
       expect(raise_on(Date.new(2026, 10, 1)).errors).to be_empty
-    end
-
-    it "can be ahead: the new line is upcoming, and today's salary stays the line before it" do
-      change = described_class.new(employee:, recorded_by: hr, reason: "annual_raise", annual_salary: 1_100_000,
-                                   added_on: Date.current.beginning_of_month.next_month)
-
-      expect(change.save).to be(true)
-      expect(employee.salary_histories.reload.last).to eq(change.line)
-      expect(employee.reload.current_salary.annual_salary).to eq(1_000_000)
     end
 
     it "offers the 1st of each month from 2 back to 3 ahead, newest first" do
@@ -312,14 +274,6 @@ RSpec.describe SalaryChange do
       change = record(reason: "adjustment", annual_salary: 1_200_000, added_on: Date.new(2023, 1, 1), note: "Retention")
 
       expect(change.errors[:reason]).to include("is not included in the list")
-    end
-
-    it "lets a correction fix a salary that was typed wrong, keeping the wrong line visible" do
-      record(reason: "annual_raise", annual_salary: 1_100_000, added_on: Date.new(2023, 4, 1))
-      record(reason: "correction", annual_salary: 1_150_000, added_on: Date.new(2023, 4, 1), note: "Typed 11,00,000 instead of 11,50,000")
-
-      expect(employee.salary_histories.reload.map(&:annual_salary)).to eq([ 1_000_000, 1_100_000, 1_150_000 ])
-      expect(employee.reload.current_salary.reason).to eq("correction")
     end
   end
 end

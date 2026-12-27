@@ -17,11 +17,11 @@ RSpec.describe "Record pay change API", type: :request do
 
   def record(**body) = post("/api/employees/#{employee.id}/salary_changes", params: body, as: :json)
 
-  it "adds a promotion line from the 1st of the month, recorded by the signed-in HR user" do
-    record(reason: "promotion", added_on: this_month.iso8601, annual_salary: 1_100_000, job_title_id: head.id)
+  it "adds a promotion line from the 1st of the month, exact to the cent, recorded by the signed-in HR user" do
+    record(reason: "promotion", added_on: this_month.iso8601, annual_salary: 1_100_000.25, job_title_id: head.id)
 
     expect(response).to have_http_status(:created)
-    expect(response.parsed_body["employee"]).to include("annual_salary" => 1_100_000, "job_title" => "Operations Head")
+    expect(response.parsed_body["employee"]).to include("annual_salary" => 1_100_000.25, "job_title" => "Operations Head")
     expect(employee.salary_histories.last).to have_attributes(reason: "promotion", added_on: this_month, recorded_by: meera)
   end
 
@@ -41,12 +41,6 @@ RSpec.describe "Record pay change API", type: :request do
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body["field_errors"]).to include("annual_salary" => [ "Annual salary is not a number" ])
     end
-  end
-
-  it "keeps cents" do
-    record(reason: "annual_raise", added_on: this_month.iso8601, annual_salary: 1_000_000.25)
-
-    expect(response.parsed_body["employee"]).to include("annual_salary" => 1_000_000.25)
   end
 
   it "returns each problem under its field" do

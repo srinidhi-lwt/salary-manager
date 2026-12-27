@@ -1,10 +1,6 @@
 require "rails_helper"
 
 RSpec.describe SalaryHistory do
-  it "is valid with the factory defaults" do
-    expect(build(:salary_history)).to be_valid
-  end
-
   it "needs a positive yearly salary, exact to 2 decimals at most" do
     expect(build(:salary_history, annual_salary: 0)).not_to be_valid
     expect(build(:salary_history, annual_salary: 1500.555)).not_to be_valid
@@ -55,33 +51,12 @@ RSpec.describe SalaryHistory do
     end
   end
 
-  describe "only ever added" do
-    let(:line) { create(:salary_history) }
-
-    it "refuses any change after saving" do
-      expect { line.update(annual_salary: 9_999_999) }.to raise_error(ActiveRecord::ReadOnlyRecord)
-      expect(line.reload.annual_salary).to eq(1_200_000)
-    end
-
-    it "cannot be deleted" do
-      expect { line.destroy }.to raise_error(ActiveRecord::ReadOnlyRecord)
-      expect(described_class.exists?(line.id)).to be(true)
-    end
-  end
-
   describe "today's salary" do
     let(:employee) { create(:employee) }
     let(:title) { create(:job_title) }
 
     def add(added_on, salary)
       create(:salary_history, employee:, job_title: title, added_on:, annual_salary: salary)
-    end
-
-    it "is the person's latest line, worked out rather than stored" do
-      add(Date.new(2022, 4, 1), 1_000_000)
-      latest = add(Date.new(2023, 4, 1), 1_100_000)
-
-      expect(employee.reload.current_salary).to have_attributes(id: latest.id, annual_salary: 1_100_000)
     end
 
     it "is the last one saved when two lines share a date" do

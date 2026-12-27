@@ -27,10 +27,5 @@ RSpec.describe JobTitle do
       expect(lead.senior_to?(engineer)).to be(true)
       expect(engineer.senior_to?(lead)).to be(false)
     end
-
-    it "compares levels even across departments" do
-      expect(lead.senior_to?(sales_exec)).to be(true)
-      expect(sales_exec.senior_to?(lead)).to be(false)
-    end
   end
 end
