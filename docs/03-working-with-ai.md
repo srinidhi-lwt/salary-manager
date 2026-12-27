@@ -1,6 +1,6 @@
 # How AI was used
 
-The code, tests and docs in this repository were written with Claude Code. Commits it wrote say so (`Co-Authored-By`).
+The code, tests and docs in this repository were written with Claude Code. Its commits say so (`Co-Authored-By`).
 
 ## How the work was checked
 
@@ -9,13 +9,15 @@ The code, tests and docs in this repository were written with Claude Code. Commi
 - The whole flow in a real browser, with the app in production mode: record a pay change, set rules, review, publish.
 - Rubocop, oxlint, the TypeScript compiler, Brakeman and bundler-audit.
 
-## What the checks caught
+## Problems found or avoided
 
-| Found | Now |
+Some of these were spotted before the code was written here, others by the checks above.
+
+| Problem | How it is handled |
 |---|---|
 | Two pay changes in the same second could together pass 30% | The employee is locked before the rules are checked |
-| A published cycle's page changed when someone resigned later | It is read from what was saved |
-| The pay change form couldn't take cents, so fixing only a job title changed the pay | Cents are kept, with a button to keep the same pay |
+| A published cycle's page would change when someone resigns later | It is read from what was saved |
+| A form without cents would change the pay when only a job title is fixed | Cents are kept, with a button to keep the same pay |
 | A draft cycle's review could show old numbers after a pay or rule change | Saving either refreshes every screen |
 | A few early test commits went in with a broken factory file | Fixed in `821cd6c`; commits now stop when a test fails |
 | Two gems had known security problems | Updated |
