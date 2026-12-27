@@ -12,7 +12,7 @@ development:
 
 test:
   <<: *default
-  database: salary_manager_test
+  database: salary_manager_test<%= ENV["TEST_ENV_NUMBER"] %>
 
 # Supabase's pooled address (transaction mode) suits a server that starts
 # and stops on demand; it can't keep prepared statements or advisory locks.
