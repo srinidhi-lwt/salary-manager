@@ -69,5 +69,6 @@ export function activeFilters(query: ListQuery, options: FilterOptions | undefin
   if (query.tenure !== 'any') {
     filters.push({ key: 'tenure', label: `At ACME ${TENURE_LABELS[query.tenure].toLowerCase()}`, remove: { tenure: 'any' } })
   }
+  if (query.hasRsus) filters.push({ key: 'rsus', label: 'Has RSUs', remove: { hasRsus: false } })
   return filters
 }

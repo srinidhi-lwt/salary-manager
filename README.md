@@ -54,7 +54,7 @@ All employees are made up.
 
 ![Overview with active employees by month and pay by country](docs/images/overview.png)
 
-**Find any employee.** Search or filter, then download to Excel.
+**Find any employee.** Search or filter, for example everyone with RSUs, then download to Excel.
 
 ![List of employees with their salaries](docs/images/employees.png)
 

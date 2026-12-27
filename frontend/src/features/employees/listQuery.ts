@@ -19,6 +19,8 @@ export type ListQuery = {
   jobTitles: number[]
   type: EmploymentType
   tenure: Tenure
+  // Only employees who hold RSUs today.
+  hasRsus: boolean
   sort: Sort
   dir: 'asc' | 'desc'
   page: number
@@ -34,6 +36,7 @@ export const DEFAULT_QUERY: ListQuery = {
   jobTitles: [],
   type: 'all',
   tenure: 'any',
+  hasRsus: false,
   sort: 'name',
   dir: 'asc',
   page: 1,
@@ -62,6 +65,7 @@ export function fromSearchParams(params: URLSearchParams): ListQuery {
     jobTitles: ids(params.get('job_title')),
     type: oneOf(EMPLOYMENT_TYPES, params.get('type'), DEFAULT_QUERY.type),
     tenure: oneOf(TENURES, params.get('tenure'), DEFAULT_QUERY.tenure),
+    hasRsus: params.get('rsus') === 'yes',
     sort: oneOf(SORTS, params.get('sort'), DEFAULT_QUERY.sort),
     dir: params.get('dir') === 'desc' ? 'desc' : 'asc',
     page: Number.isInteger(page) && page > 1 ? page : 1,
@@ -81,6 +85,7 @@ export function toSearchParams(query: ListQuery): URLSearchParams {
   set('job_title', query.jobTitles.join(','), '')
   set('type', query.type, DEFAULT_QUERY.type)
   set('tenure', query.tenure, DEFAULT_QUERY.tenure)
+  set('rsus', query.hasRsus ? 'yes' : '', '')
   set('sort', query.sort, DEFAULT_QUERY.sort)
   set('dir', query.dir, DEFAULT_QUERY.dir)
   set('page', String(query.page), '1')
@@ -97,6 +102,7 @@ export function toApiParams(query: ListQuery): Record<string, string | number | 
     job_title: query.jobTitles.join(',') || undefined,
     employment_type: query.type === 'all' ? undefined : query.type,
     tenure: query.tenure === 'any' ? undefined : query.tenure,
+    rsus: query.hasRsus ? 'yes' : undefined,
     sort: query.sort,
     dir: query.dir,
     page: query.page,

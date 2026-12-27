@@ -1,4 +1,4 @@
-import { Button, CloseButton, Group, Paper, Pill, SegmentedControl, Select, Stack, Text } from '@mantine/core'
+import { Button, Chip, CloseButton, Group, Paper, Pill, SegmentedControl, Select, Stack, Text } from '@mantine/core'
 import { useCallback } from 'react'
 
 import type { FilterOptions } from '../../api/filterOptions'
@@ -89,6 +89,10 @@ export function FilterBar({ query, update, options }: Props) {
             onChange={(tenure) => update({ tenure: (tenure ?? 'any') as Tenure })}
             data={TENURES.map((t) => ({ value: t, label: `At ACME: ${TENURE_LABELS[t].toLowerCase()}` }))}
           />
+
+          <Chip size="md" radius="sm" checked={query.hasRsus} onChange={(hasRsus) => update({ hasRsus })}>
+            Has RSUs
+          </Chip>
 
           {filters.length > 0 && (
             <Button variant="subtle" onClick={() => update(DEFAULT_QUERY)}>

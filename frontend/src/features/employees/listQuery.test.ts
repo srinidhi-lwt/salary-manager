@@ -9,12 +9,12 @@ describe('fromSearchParams', () => {
 
   it('reads every filter from the address', () => {
     const query = fromSearchParams(
-      new URLSearchParams('q=rao&status=left&country=in,US&department=1,2&job_title=7&type=contractor&tenure=5&sort=joined&dir=desc&page=3'),
+      new URLSearchParams('q=rao&status=left&country=in,US&department=1,2&job_title=7&type=contractor&tenure=5&rsus=yes&sort=joined&dir=desc&page=3'),
     )
 
     expect(query).toEqual({
       q: 'rao', status: 'left', countries: ['IN', 'US'], departments: [1, 2], jobTitles: [7],
-      type: 'contractor', tenure: '5', sort: 'joined', dir: 'desc', page: 3,
+      type: 'contractor', tenure: '5', hasRsus: true, sort: 'joined', dir: 'desc', page: 3,
     })
   })
 
@@ -35,7 +35,7 @@ describe('toSearchParams', () => {
   })
 
   it('round-trips through the address', () => {
-    const query = { ...DEFAULT_QUERY, q: 'ananya', countries: ['IN'], tenure: '6' as const, page: 2 }
+    const query = { ...DEFAULT_QUERY, q: 'ananya', countries: ['IN'], tenure: '6' as const, hasRsus: true, page: 2 }
 
     expect(fromSearchParams(toSearchParams(query))).toEqual(query)
   })
@@ -62,7 +62,7 @@ describe('toApiParams', () => {
   it('uses the API names and leaves out filters that are not set', () => {
     expect(toApiParams({ ...DEFAULT_QUERY, countries: ['IN', 'US'], type: 'contractor' })).toEqual({
       q: undefined, status: 'active', country: 'IN,US', department: undefined, job_title: undefined,
-      employment_type: 'contractor', tenure: undefined, sort: 'name', dir: 'asc', page: 1, per_page: 50,
+      employment_type: 'contractor', tenure: undefined, rsus: undefined, sort: 'name', dir: 'asc', page: 1, per_page: 50,
     })
   })
 })

@@ -80,6 +80,21 @@ describe('EmployeesPage', () => {
     expect(screen.getByRole('button', { name: 'Remove Employees who left' })).toBeInTheDocument()
   })
 
+  it('finds employees who have RSUs, in the list and the download', async () => {
+    const fetchMock = fakeApi()
+    renderWithProviders(<EmployeesPage />)
+    await screen.findByText('Ananya Rao')
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Has RSUs' }))
+
+    await waitFor(() => expect(employeeRequests(fetchMock).at(-1)).toContain('rsus=yes'))
+    expect(window.location.search).toBe('?rsus=yes')
+    expect(screen.getByRole('link', { name: 'Download to Excel' }).getAttribute('href')).toContain('rsus=yes')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Has RSUs' }))
+    expect(window.location.search).toBe('')
+  })
+
   it('downloads everyone the filters find', async () => {
     window.history.replaceState(null, '', '/?country=IN')
     fakeApi()
