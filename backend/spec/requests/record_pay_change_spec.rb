@@ -40,6 +40,34 @@ RSpec.describe "Record pay change API", type: :request do
     expect(body["salary_history"].map { |line| line["is_current"] }).to eq([ true, false, false ])
   end
 
+  it "gives variable pay by hand, for a contractor too: the salary stays, and the last 12 months add up" do
+    employee.update!(employment_type: "contractor")
+    # One more line from over a year ago, which no longer counts.
+    early = create(:employee, joined_on: joined << 24)
+    create(:salary_history, employee: early, reason: "joining", job_title: manager, added_on: joined << 24, variable_pay_amount: 70_000)
+    [ employee, early ].each do |someone|
+      post "/api/employees/#{someone.id}/salary_changes", as: :json,
+           params: { reason: "variable_pay", added_on: this_month.iso8601, variable_pay_amount: 40_000.5, rsu_amount: 9, annual_salary: 1, note: "Big launch" }
+      expect(response).to have_http_status(:created)
+      get "/api/employees/#{someone.id}"
+      expect(response.parsed_body["pay_change"]).to include("variable_pay_last_year" => 40_000.5, "rsus_held" => 0)
+    end
+
+    expect(employee.salary_histories.chronological.last)
+      .to have_attributes(reason: "variable_pay", annual_salary: 940_000, job_title: manager, variable_pay_amount: 40_000.5, rsu_amount: nil)
+  end
+
+  it "refuses variable pay that is missing, not above 0, finer than a cent or ahead" do
+    { nil => "is not a number", 0 => "must be greater than 0", 10.555 => "can have at most 2 decimals" }.each do |amount, problem|
+      record(reason: "variable_pay", added_on: this_month.iso8601, variable_pay_amount: amount)
+      expect(response.parsed_body["field_errors"]).to eq("variable_pay_amount" => [ "Variable pay amount #{problem}" ])
+    end
+
+    record(reason: "variable_pay", added_on: this_month.next_month.iso8601, variable_pay_amount: 1_000)
+    expect(response.parsed_body["field_errors"]).to eq("added_on" => [ "Added on can't be ahead for RSUs or variable pay" ])
+    expect(employee.salary_histories.count).to eq(1)
+  end
+
   it "refuses RSUs that are missing, not above 0, finer than a cent, too large or ahead" do
     { nil => "is not a number", 0 => "must be greater than 0", 10.555 => "can have at most 2 decimals",
       10**12 => "must be less than 1000000000000" }.each do |rsus, problem|
@@ -48,13 +76,14 @@ RSpec.describe "Record pay change API", type: :request do
     end
 
     record(reason: "rsu_grant", added_on: this_month.next_month.iso8601, rsu_amount: 1_000)
-    expect(response.parsed_body["field_errors"]).to eq("added_on" => [ "Added on can't be ahead for RSUs" ])
+    expect(response.parsed_body["field_errors"]).to eq("added_on" => [ "Added on can't be ahead for RSUs or variable pay" ])
     expect(employee.salary_histories.count).to eq(1)
   end
 
-  it "still counts a raise as corrected when RSUs were given in between" do
+  it "still counts a raise as corrected when RSUs and variable pay were given in between" do
     record(reason: "annual_raise", added_on: this_month.iso8601, annual_salary: 1_222_000)
     record(reason: "rsu_grant", added_on: this_month.iso8601, rsu_amount: 1_000)
+    record(reason: "variable_pay", added_on: this_month.iso8601, variable_pay_amount: 1_000)
     record(reason: "correction", added_on: this_month.iso8601, annual_salary: 940_000, note: "Wrong employee")
 
     get "/api/employees/#{employee.id}"
@@ -94,7 +123,8 @@ RSpec.describe "Record pay change API", type: :request do
     get "/api/employees/#{employee.id}"
 
     options = response.parsed_body["pay_change"]
-    expect(options).to include("reasons" => %w[annual_raise promotion correction rsu_grant], "rsus_held" => 0, "max_change_percent" => 30,
+    expect(options).to include("reasons" => %w[annual_raise promotion correction rsu_grant variable_pay], "rsus_held" => 0, "variable_pay_last_year" => 0,
+                                "max_change_percent" => 30,
                                "current_job_title_id" => manager.id)
     expect(options["months"].first).to eq(this_month.months_since(3).iso8601)
     expect(options["months"].last).to eq(this_month.months_ago(2).iso8601)

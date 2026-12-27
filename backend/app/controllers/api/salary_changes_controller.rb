@@ -5,7 +5,8 @@ module Api
       employee = Employee.find(params[:employee_id])
       change = SalaryChange.new(
         employee:, recorded_by: current_user,
-        reason: text(:reason), note: text(:note), added_on:, annual_salary: amount(:annual_salary), rsu_amount: amount(:rsu_amount),
+        reason: text(:reason), note: text(:note), added_on:, annual_salary: amount(:annual_salary),
+        rsu_amount: amount(:rsu_amount), variable_pay_amount: amount(:variable_pay_amount),
         job_title: JobTitle.find_by(id: params[:job_title_id].to_s.presence)
       )
 

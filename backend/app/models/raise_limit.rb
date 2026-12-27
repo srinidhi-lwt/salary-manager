@@ -7,10 +7,11 @@ class RaiseLimit
   MONTHS = 12
   CENT = BigDecimal("0.01")
 
-  # lines: the employee's whole pay history, oldest first. RSU grants don't
-  # change pay, so one between a raise and its correction is skipped.
+  # lines: the employee's whole pay history, oldest first. RSUs and
+  # variable pay given by hand don't change pay, so one between a raise and
+  # its correction is skipped.
   def initialize(lines)
-    @lines = lines.reject(&:rsu_grant?)
+    @lines = lines.reject(&:extra?)
     @pay = lines.last.annual_salary
   end
 

@@ -9,20 +9,22 @@
 #   - How much pay can change by: see RaiseLimit. Only a correction can
 #     bring pay down.
 #   - A promotion moves to a higher title in the same department.
-#   - An RSU grant adds RSUs and leaves the salary and title as they are. It
-#     starts this month or before: RSUs are given, not planned.
+#   - RSUs and variable pay leave the salary and title as they are. They
+#     start this month or before: they are given, not planned.
 class SalaryChange
   include ActiveModel::Model
   include ActiveModel::Attributes
 
-  REASONS = %w[annual_raise promotion correction rsu_grant].freeze
-  # What the rsu_amount column holds.
-  MOST_RSUS = 10**12
+  REASONS = %w[annual_raise promotion correction rsu_grant variable_pay].freeze
+  EXTRAS = SalaryHistory::EXTRAS
+  # What the rsu_amount and variable_pay_amount columns hold.
+  MOST_EXTRA = 10**12
   MONTHS_BACK = 2
   MONTHS_AHEAD = 3
 
   attribute :annual_salary, :decimal
   attribute :rsu_amount, :decimal
+  attribute :variable_pay_amount, :decimal
   attribute :added_on, :date
   attribute :reason, :string
   attribute :note, :string
@@ -33,10 +35,12 @@ class SalaryChange
 
   validates :employee, :added_on, :recorded_by, presence: true
   validates :reason, inclusion: { in: REASONS }
-  validates :annual_salary, numericality: { greater_than: 0 }, unless: :rsu_grant?
-  validates :rsu_amount, numericality: { greater_than: 0, less_than: MOST_RSUS }, if: :rsu_grant?
+  validates :annual_salary, numericality: { greater_than: 0 }, unless: :extra?
+  EXTRAS.each do |given_as, field|
+    validates field, numericality: { greater_than: 0, less_than: MOST_EXTRA }, if: -> { reason == given_as }
+  end
   validates :note, presence: { message: "is needed for a correction" }, if: :correction?
-  validate :follows_the_rules, if: -> { employee && added_on && (annual_salary || rsu_grant?) && reason.in?(REASONS) }
+  validate :follows_the_rules, if: -> { employee && added_on && (annual_salary || extra?) && reason.in?(REASONS) }
 
   # What the form can offer an employee.
   class << self
@@ -46,7 +50,7 @@ class SalaryChange
       upcoming = latest_line(employee)&.added_on&.after?(today)
       return %w[correction] if employee.leaving? || upcoming
 
-      months_for(employee, today:).any? { |month| month <= today } ? REASONS : REASONS - %w[rsu_grant]
+      months_for(employee, today:).any? { |month| month <= today } ? REASONS : REASONS - EXTRAS.keys
     end
 
     # The 1st of each month a change can start from, newest first. While a
@@ -84,8 +88,7 @@ class SalaryChange
 
       @line = employee.salary_histories.create!(
         country: employee.country, currency: employee.currency, job_title: new_job_title,
-        annual_salary: rsu_grant? ? latest.annual_salary : annual_salary, rsu_amount: (rsu_amount if rsu_grant?),
-        added_on:, reason:, note: note.presence, recorded_by:
+        annual_salary: extra? ? latest.annual_salary : annual_salary, **extra, added_on:, reason:, note: note.presence, recorded_by:
       )
       true
     end
@@ -98,8 +101,10 @@ class SalaryChange
   def latest = lines.last
   def upcoming? = latest.added_on > today
   def correction? = reason == "correction"
-  def rsu_grant? = reason == "rsu_grant"
-  def new_job_title = rsu_grant? ? latest.job_title : job_title || latest.job_title
+  def extra? = EXTRAS.key?(reason)
+  # The one amount an extra gives, by its column: { rsu_amount: 50_000 }.
+  def extra = extra? ? { EXTRAS[reason] => public_send(EXTRAS[reason]) } : {}
+  def new_job_title = extra? ? latest.job_title : job_title || latest.job_title
 
   def follows_the_rules
     if latest.nil?
@@ -112,7 +117,7 @@ class SalaryChange
     else
       check_date
       check_job_title
-      rsu_grant? ? check_rsus : check_pay
+      extra? ? check_extra : check_pay
     end
   end
 
@@ -123,8 +128,8 @@ class SalaryChange
       errors.add(:added_on, "must be #{day(latest.added_on)}, to correct the change coming up then")
     elsif added_on >= this_month.months_since(MONTHS_AHEAD + 1)
       errors.add(:added_on, "can be at most #{MONTHS_AHEAD} months ahead")
-    elsif rsu_grant? && added_on > this_month
-      errors.add(:added_on, "can't be ahead for RSUs")
+    elsif extra? && added_on > this_month
+      errors.add(:added_on, "can't be ahead for RSUs or variable pay")
     elsif added_on < this_month.months_ago(MONTHS_BACK)
       errors.add(:added_on, "can be at most #{MONTHS_BACK} months back")
     end
@@ -144,8 +149,8 @@ class SalaryChange
     end
   end
 
-  def check_rsus
-    errors.add(:rsu_amount, "can have at most 2 decimals") if rsu_amount && rsu_amount != rsu_amount.round(2)
+  def check_extra
+    extra.each { |field, amount| errors.add(field, "can have at most 2 decimals") if amount && amount != amount.round(2) }
   end
 
   def check_pay

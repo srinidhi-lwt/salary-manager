@@ -60,7 +60,7 @@ class PayChangeList
       job_title: line.job_title.title, title_before: titles.fetch(line["title_before_id"]), currency: line.currency,
       salary_before: SalaryHistory.money(before), salary_after: SalaryHistory.money(line.annual_salary),
       percent: ((line.annual_salary / before - 1) * 100).round(1).to_f,
-      rsu_amount: SalaryHistory.money(line.rsu_amount),
+      variable_pay_amount: SalaryHistory.money(line.variable_pay_amount), rsu_amount: SalaryHistory.money(line.rsu_amount),
       review_cycle: line.review_cycle&.name, recorded_by: line.recorded_by.name, note: line.note
     }
   end

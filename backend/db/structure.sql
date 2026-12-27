@@ -125,9 +125,10 @@ CREATE TABLE public.salary_histories (
     CONSTRAINT annual_salary_positive CHECK ((annual_salary > (0)::numeric)),
     CONSTRAINT correction_has_a_note CHECK ((((reason)::text <> 'correction'::text) OR (btrim(note) <> ''::text))),
     CONSTRAINT grant_has_rsus CHECK ((((reason)::text <> 'rsu_grant'::text) OR ((rsu_amount IS NOT NULL) AND (review_cycle_id IS NULL)))),
-    CONSTRAINT reason_allowed CHECK (((reason)::text = ANY ((ARRAY['joining'::character varying, 'annual_raise'::character varying, 'promotion'::character varying, 'correction'::character varying, 'rsu_grant'::character varying])::text[]))),
+    CONSTRAINT reason_allowed CHECK (((reason)::text = ANY ((ARRAY['joining'::character varying, 'annual_raise'::character varying, 'promotion'::character varying, 'correction'::character varying, 'rsu_grant'::character varying, 'variable_pay'::character varying])::text[]))),
     CONSTRAINT rsu_on_cycle_or_grant CHECK (((rsu_amount IS NULL) OR ((rsu_amount > (0)::numeric) AND ((review_cycle_id IS NOT NULL) OR ((reason)::text = 'rsu_grant'::text))))),
-    CONSTRAINT variable_pay_on_joining_or_cycle CHECK (((variable_pay_amount IS NULL) OR ((variable_pay_amount > (0)::numeric) AND (((reason)::text = 'joining'::text) OR (review_cycle_id IS NOT NULL)))))
+    CONSTRAINT variable_pay_has_amount CHECK ((((reason)::text <> 'variable_pay'::text) OR ((variable_pay_amount IS NOT NULL) AND (review_cycle_id IS NULL)))),
+    CONSTRAINT variable_pay_where_given CHECK (((variable_pay_amount IS NULL) OR ((variable_pay_amount > (0)::numeric) AND ((review_cycle_id IS NOT NULL) OR ((reason)::text = ANY ((ARRAY['joining'::character varying, 'variable_pay'::character varying])::text[]))))))
 );
 
 
@@ -1290,6 +1291,7 @@ ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261227223000'),
 ('20261227170000'),
 ('20261227110000'),
 ('20261227104000'),
