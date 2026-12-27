@@ -32,7 +32,7 @@ describe('Record pay change', () => {
     const form = await openForm()
     expect(within(form).getByTestId('current-pay')).toHaveTextContent('₹25,50,000')
     expect(within(form).getAllByLabelText('Applies from')[0]).toHaveValue('December 2026')
-    expect(within(form).getAllByRole('radio')).toHaveLength(4)
+    expect(within(form).getAllByRole('radio')).toHaveLength(5)
 
     await userEvent.click(within(form).getByRole('button', { name: '+15%' }))
     expect(within(form).getByTestId('pay-change-line')).toHaveTextContent('₹25,50,000 → ₹29,32,500 · +15.0%')
@@ -67,6 +67,23 @@ describe('Record pay change', () => {
 
     expect(JSON.parse(String(posted(fetchMock)[0][1]!.body))).toEqual({ reason: 'rsu_grant', added_on: '2026-12-01', rsu_amount: 50_000, note: '' })
     expect(await screen.findByRole('alert')).toHaveTextContent('RSUs addedBen Harris: +₹50,000 RSUs, ₹1,40,000 held, from 1 Dec 2026.')
+  })
+
+  it('adds variable pay, shows what the last 12 months come to; the salary stays', async () => {
+    const fetchMock = fakeApi()
+    const form = await openForm()
+    await userEvent.click(within(form).getByRole('radio', { name: /Variable pay/ }))
+    expect(within(form).getByTestId('current-pay')).toHaveTextContent('₹1,80,000')
+    await userEvent.click(within(form).getByRole('button', { name: 'Save changes' }))
+    expect(within(form).getByText('Enter the variable pay to add')).toBeInTheDocument()
+
+    await userEvent.type(within(form).getByRole('textbox', { name: 'Variable pay to add (INR)' }), '50000')
+    expect(within(form).getByTestId('pay-change-line')).toHaveTextContent('Variable pay, last 12 months: ₹1,80,000 → ₹2,30,000')
+    await userEvent.click(within(form).getByRole('button', { name: 'Save changes' }))
+
+    expect(posted(fetchMock)).toHaveLength(1)
+    expect(JSON.parse(String(posted(fetchMock)[0][1]!.body))).toEqual({ reason: 'variable_pay', added_on: '2026-12-01', variable_pay_amount: 50_000, note: '' })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Variable pay addedBen Harris: +₹50,000 variable pay, ₹2,30,000 in the last 12 months, from 1 Dec 2026.')
   })
 
   it('turns the box red past +30%, and sends nothing', async () => {

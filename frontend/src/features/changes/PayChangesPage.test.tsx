@@ -10,7 +10,7 @@ import { sinceChoices } from './sinceChoices'
 const change = (over: Partial<PayChangeRow>): PayChangeRow => ({
   id: 1, employee_id: 7, code: 'ACM-00007', full_name: 'Aarav Joshi', country: 'India', department: 'Sales', reason: 'promotion',
   added_on: '2027-04-01', upcoming: true, title_before: 'Sales Executive', job_title: 'Account Manager', currency: 'INR',
-  salary_before: 906_774.92, salary_after: 1_079_062.15, percent: 19, rsu_amount: null, review_cycle: 'FY 2026–27', recorded_by: 'Meera Iyer', note: null, ...over,
+  salary_before: 906_774.92, salary_after: 1_079_062.15, percent: 19, variable_pay_amount: null, rsu_amount: null, review_cycle: 'FY 2026–27', recorded_by: 'Meera Iyer', note: null, ...over,
 })
 
 function fakeApi(total = 113) {

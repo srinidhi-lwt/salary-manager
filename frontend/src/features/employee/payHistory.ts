@@ -1,5 +1,6 @@
 import type { SalaryLine } from '../../api/employeeDetails'
 import { parseDate } from '../../lib/format'
+import { isExtra } from './reasons'
 
 export type LineWithChange = SalaryLine & {
   // Percent change from the line before; null for the first line.
@@ -48,8 +49,9 @@ function rsusOf(lines: SalaryLine[]): PaySummary['rsus'] {
 // lines: up to today, so nothing upcoming is counted.
 export function paySummary(lines: SalaryLine[], today: Date = new Date()): PaySummary | null {
   if (lines.length === 0) return null
-  // An RSU grant repeats the pay, so it isn't when the salary was set.
-  const changes = withChanges(lines.filter((l) => l.reason !== 'rsu_grant'))
+  // RSUs or variable pay given by hand repeat the pay, so that isn't when
+  // the salary was set.
+  const changes = withChanges(lines.filter((l) => !isExtra(l.reason)))
   const current = changes[changes.length - 1]
   const first = changes[0]
 

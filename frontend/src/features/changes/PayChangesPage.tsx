@@ -10,6 +10,7 @@ import { readParam, writeParams } from '../../lib/addressParams'
 import { formatDate, formatMoney } from '../../lib/format'
 import { Link } from '../../lib/Link'
 import { formatPercent } from '../employee/payHistory'
+import { isExtra } from '../employee/reasons'
 import { sinceChoices } from './sinceChoices'
 
 const REASONS: Record<PayChangeReason, { label: string; color: string }> = {
@@ -17,6 +18,7 @@ const REASONS: Record<PayChangeReason, { label: string; color: string }> = {
   promotion: { label: 'Promotion', color: 'grape' },
   correction: { label: 'Correction', color: 'orange' },
   rsu_grant: { label: 'RSU grant', color: 'blue' },
+  variable_pay: { label: 'Variable pay', color: 'pink' },
 }
 
 const NONE: PayChangeFilters = { reason: '', country: '', department: '', since: '' }
@@ -68,7 +70,7 @@ export function PayChangesPage() {
         <div>
           <Title order={2}>Pay changes</Title>
           <Text c="dimmed" size="sm">
-            Every raise, promotion, correction and RSU grant, newest first
+            Every raise, promotion, correction, RSU grant and variable pay, newest first
           </Text>
         </div>
         <DownloadButton href={payChangesDownload(filters)} disabled={total === 0} />
@@ -153,8 +155,12 @@ export function PayChangesPage() {
                     <Table.Td ta="right" fw={700}>
                       {formatMoney(c.salary_after, c.currency)}
                     </Table.Td>
-                    <Table.Td ta="right" fw={600} c={c.percent < 0 ? 'red.8' : c.percent > 0 || c.reason === 'rsu_grant' ? 'green.8' : 'dimmed'}>
-                      {c.reason === 'rsu_grant' ? `+${formatMoney(c.rsu_amount!, c.currency)} RSUs` : formatPercent(c.percent)}
+                    <Table.Td ta="right" fw={600} c={c.percent < 0 ? 'red.8' : c.percent > 0 || isExtra(c.reason) ? 'green.8' : 'dimmed'}>
+                      {c.reason === 'rsu_grant'
+                        ? `+${formatMoney(c.rsu_amount!, c.currency)} RSUs`
+                        : c.reason === 'variable_pay'
+                          ? `+${formatMoney(c.variable_pay_amount!, c.currency)}`
+                          : formatPercent(c.percent)}
                     </Table.Td>
                   </Table.Tr>
                 ))}

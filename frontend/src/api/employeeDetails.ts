@@ -1,7 +1,7 @@
 import type { Employee } from './employees'
 import { getJson } from './client'
 
-export type SalaryReason = 'joining' | 'annual_raise' | 'promotion' | 'correction' | 'rsu_grant'
+export type SalaryReason = 'joining' | 'annual_raise' | 'promotion' | 'correction' | 'rsu_grant' | 'variable_pay'
 
 export type SalaryLine = {
   id: number
@@ -23,8 +23,8 @@ export type SalaryLine = {
   recorded_by: string
   // The cycle that added it, e.g. "FY 2025–26".
   review_cycle: string | null
-  // One-time cash, in the line's currency: on a joining or appraisal cycle
-  // line; null when none. Never part of annual_salary.
+  // One-time cash, in the line's currency: on a joining, appraisal cycle
+  // or variable pay line; null when none. Never part of annual_salary.
   variable_pay_amount: number | null
   // The RSU grant's value, in the line's currency: on an appraisal cycle
   // line or an RSU grant; null when none. Never part of annual_salary.
@@ -41,7 +41,7 @@ export type PerformanceReview = {
   rated_on: string
 }
 
-export type ChangeReason = 'annual_raise' | 'promotion' | 'correction' | 'rsu_grant'
+export type ChangeReason = 'annual_raise' | 'promotion' | 'correction' | 'rsu_grant' | 'variable_pay'
 
 // What the Record pay change form can offer this person, from the server.
 export type PayChangeOptions = {
@@ -52,6 +52,8 @@ export type PayChangeOptions = {
   months: string[]
   // Every RSU grant up to today, added up.
   rsus_held: number
+  // Paid once, so only the last 12 months, up to today.
+  variable_pay_last_year: number
   max_change_percent: number
   // The most a raise or promotion can be from each month: raises in the 12
   // months before it use up part of the limit.

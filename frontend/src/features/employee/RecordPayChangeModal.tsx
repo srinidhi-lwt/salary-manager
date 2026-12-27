@@ -26,6 +26,7 @@ import { formatPercent } from './payHistory'
 import {
   changePercent,
   currentMonth,
+  EXTRA_TEXT,
   monthLabel,
   MONTHS_AHEAD,
   MONTHS_BACK,
@@ -36,6 +37,7 @@ import {
   quickPick,
   REASON_TEXT,
 } from './payChangeRules'
+import { isExtra } from './reasons'
 
 type Props = {
   employee: Employee
@@ -96,19 +98,21 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
   const titles = reason === 'promotion' ? options.promotion_titles : options.correction_titles
   const titleChanged = Number(titleId) !== options.current_job_title_id
   const isCorrection = reason === 'correction'
-  const isGrant = reason === 'rsu_grant'
+  // RSUs or variable pay: added to what was given so far.
+  const extra = isExtra(reason) ? EXTRA_TEXT[reason] : null
+  const givenSoFar = reason === 'variable_pay' ? options.variable_pay_last_year : options.rsus_held
   // Raises in the 12 months before the month picked use up part of the 30%.
   const most = month ? options.highest_by_month[month] : undefined
   const [lowest, highest] = payRange(current, reason, percent, most)
   const [thisMonth] = useState(currentMonth)
   const isAhead = (value: string | null) => value !== null && value > thisMonth
 
-  // RSUs are given, not planned: from this month or before.
-  const months = isGrant ? options.months.filter((value) => !isAhead(value)) : options.months
-  const problem = isGrant
+  // Extras are given, not planned: from this month or before.
+  const months = extra ? options.months.filter((value) => !isAhead(value)) : options.months
+  const problem = extra
     ? amount
       ? null
-      : 'Enter the RSUs to add'
+      : `Enter the ${extra.name} to add`
     : payProblem({ amount, current, currency, reason, percent, titleChanged, most })
 
   const amountProblem = amount !== null || tried ? problem : null
@@ -124,7 +128,7 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
     setReason(next)
     setTyped('')
     setTried(false)
-    if (next === 'rsu_grant' && isAhead(month)) setMonth(options.months.find((value) => !isAhead(value)) ?? null)
+    if (isExtra(next) && isAhead(month)) setMonth(options.months.find((value) => !isAhead(value)) ?? null)
     setTitleId(String(next === 'promotion' ? (options.promotion_titles[0]?.id ?? '') : options.current_job_title_id))
   }
 
@@ -133,7 +137,7 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
       recordPayChange(employee.id, {
         reason,
         added_on: month!,
-        ...(isGrant ? { rsu_amount: amount! } : { annual_salary: amount!, job_title_id: Number(titleId) }),
+        ...(extra ? { [extra.field]: amount! } : { annual_salary: amount!, job_title_id: Number(titleId) }),
         note: note.trim(),
       }),
     onSuccess: async ({ employee: saved }) => {
@@ -143,9 +147,9 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
       const newPay = saved.annual_salary ?? amount!
       notifications.show({
         color: 'green',
-        title: isGrant ? 'RSUs added' : 'Pay change recorded',
-        message: isGrant
-          ? `${saved.full_name}: +${money(amount!)} RSUs, ${money(options.rsus_held + amount!)} held, from ${formatDate(month!)}.`
+        title: extra ? extra.added : 'Pay change recorded',
+        message: extra
+          ? `${saved.full_name}: +${money(amount!)} ${extra.name}, ${money(givenSoFar + amount!)} ${extra.after}, from ${formatDate(month!)}.`
           : `${saved.full_name}: ${money(current)} → ${money(newPay)} (${formatPercent(changePercent(current, newPay))}), from ${formatDate(month!)}` +
             (isAhead(month) ? '. Upcoming: today\'s pay stays as it is until then.' : '.'),
       })
@@ -155,7 +159,7 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
   const serverErrors = save.error instanceof ApiError ? save.error.fieldErrors : {}
   const fieldError = (key: string) => (save.isError ? serverErrors[key]?.[0] : undefined)
   const otherProblem =
-    save.isError && !['annual_salary', 'rsu_amount', 'added_on', 'job_title', 'note', 'reason'].some((key) => serverErrors[key])
+    save.isError && !['annual_salary', 'rsu_amount', 'variable_pay_amount', 'added_on', 'job_title', 'note', 'reason'].some((key) => serverErrors[key])
       ? save.error instanceof ApiError && save.error.messages.length > 0
         ? save.error.messages.join('. ')
         : 'Please try again in a moment.'
@@ -169,7 +173,7 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
         </Alert>
       )}
       <Radio.Group label="Reason" value={reason} onChange={(value) => pickReason(value as ChangeReason)} error={fieldError('reason')}>
-        <SimpleGrid cols={options.reasons.length === 4 ? 2 : options.reasons.length} spacing="xs" mt={6}>
+        <SimpleGrid cols={Math.min(options.reasons.length, 3)} spacing="xs" mt={6}>
           {options.reasons.map((value) => (
             <Radio.Card
               key={value}
@@ -204,7 +208,7 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
           description={
             isAhead(month)
               ? `Upcoming: today's pay stays as it is until ${formatDate(month!)}`
-              : isGrant
+              : extra
                 ? `From the 1st · up to ${MONTHS_BACK} back`
                 : `From the 1st · ${MONTHS_BACK} back to ${MONTHS_AHEAD} ahead`
           }
@@ -215,12 +219,12 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
           allowDeselect={false}
           error={fieldError('added_on')}
         />
-        {reason === 'annual_raise' || isGrant ? (
+        {reason === 'annual_raise' || extra ? (
           <TextInput
             label="Job title"
             value={base.job_title}
             readOnly
-            description={isGrant ? 'Stays the same' : 'Stays the same for an annual raise'}
+            description={extra ? 'Stays the same' : 'Stays the same for an annual raise'}
             inputWrapperOrder={['label', 'input', 'description', 'error']}
           />
         ) : (
@@ -241,10 +245,10 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
         <Group justify="space-between" align="center" wrap="nowrap">
           <div>
             <Text size="sm" c="dimmed">
-              {isGrant ? 'RSUs held' : base.upcoming ? 'Upcoming yearly salary' : 'Current yearly salary'}
+              {extra ? extra.total : base.upcoming ? 'Upcoming yearly salary' : 'Current yearly salary'}
             </Text>
             <Text fw={700} size="xl" data-testid="current-pay">
-              {money(isGrant ? options.rsus_held : current)}
+              {money(extra ? givenSoFar : current)}
             </Text>
           </div>
           <Text size="sm" c="dimmed" ta="right">
@@ -257,7 +261,7 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
 
       <Stack gap={6}>
         <NumberInput
-          label={isGrant ? `RSUs to add, by value (${currency})` : `New yearly salary (${currency})`}
+          label={reason === 'rsu_grant' ? `RSUs to add, by value (${currency})` : extra ? `Variable pay to add (${currency})` : `New yearly salary (${currency})`}
           value={typed}
           onChange={setTyped}
           decimalScale={2}
@@ -265,17 +269,17 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
           thousandSeparator=","
           thousandsGroupStyle={currency === 'INR' ? 'lakh' : 'thousand'}
           hideControls
-          error={amountProblem ?? fieldError(isGrant ? 'rsu_amount' : 'annual_salary')}
+          error={amountProblem ?? fieldError(extra?.field ?? 'annual_salary')}
           data-autofocus
         />
         {amount && !amountProblem && (
           <Text size="sm" data-testid="pay-change-line">
-            {isGrant
-              ? `RSUs held: ${money(options.rsus_held)} → ${money(options.rsus_held + amount)}`
+            {extra
+              ? `${extra.total}: ${money(givenSoFar)} → ${money(givenSoFar + amount)}`
               : `${money(current)} → ${money(amount)} · ${formatPercent(changePercent(current, amount))}`}
           </Text>
         )}
-        {!isGrant && (
+        {!extra && (
           <Group gap="xs">
             {isCorrection && (
               <Button size="compact-sm" variant="light" radius="xl" onClick={() => setTyped(current)}>
@@ -316,7 +320,7 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
             </Text>
           </>
         }
-        placeholder={isCorrection ? 'What was wrong, or why pay changes' : isGrant ? 'Why the RSUs are given' : 'e.g. Strong year'}
+        placeholder={isCorrection ? 'What was wrong, or why pay changes' : extra ? `Why you are giving the ${extra.name}` : 'e.g. Strong year'}
         value={note}
         onChange={(event) => setNote(event.currentTarget.value)}
         error={noteProblem ?? fieldError('note')}
@@ -333,7 +337,7 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
 
       <Group justify="space-between" gap="xs">
         <Text size="xs" c="dimmed">
-          {isGrant ? "Saved RSUs can't be edited or taken back" : "Saved lines can't be edited, only corrected"}
+          {extra ? `Saved ${extra.name} can't be edited or taken back` : "Saved lines can't be edited, only corrected"}
         </Text>
         <Group gap="xs">
           <Button variant="default" onClick={onDone} disabled={save.isPending}>

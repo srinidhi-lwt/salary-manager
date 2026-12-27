@@ -4,7 +4,7 @@ import { formatDate, formatMoney } from '../../lib/format'
 import type { LineWithChange } from './payHistory'
 import { formatPercent } from './payHistory'
 import { ReasonMark } from './ReasonMark'
-import { REASONS } from './reasons'
+import { isExtra, REASONS } from './reasons'
 
 const NUM = { whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' } as const
 
@@ -80,7 +80,7 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
                   c={!line.changePct ? 'dimmed' : line.changePct < 0 ? 'red.8' : 'green.9'}
                   style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}
                 >
-                  {line.changePct === null || line.reason === 'rsu_grant' ? '—' : formatPercent(line.changePct)}
+                  {line.changePct === null || isExtra(line.reason) ? '—' : formatPercent(line.changePct)}
                 </Table.Td>
                 <Table.Td ta="right" c={line.variable_pay_amount ? undefined : 'dimmed'} style={NUM}>
                   {line.variable_pay_amount ? formatMoney(line.variable_pay_amount, line.currency) : '—'}

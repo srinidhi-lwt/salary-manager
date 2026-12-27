@@ -11,7 +11,14 @@ export const REASON_TEXT: Record<ChangeReason, { label: string; hint: string }> 
   promotion: { label: 'Promotion', hint: 'Higher title, same department · up to +30%' },
   correction: { label: 'Correction', hint: 'Fix a mistake · ±30% · note needed' },
   rsu_grant: { label: 'RSUs', hint: 'Adds to the RSUs held · salary stays the same' },
+  variable_pay: { label: 'Variable pay', hint: 'Cash paid once · salary stays the same' },
 }
+
+// What the form says for the two that leave the salary as it is.
+export const EXTRA_TEXT = {
+  rsu_grant: { field: 'rsu_amount', name: 'RSUs', total: 'RSUs held', added: 'RSUs added', after: 'held' },
+  variable_pay: { field: 'variable_pay_amount', name: 'variable pay', total: 'Variable pay, last 12 months', added: 'Variable pay added', after: 'in the last 12 months' },
+} as const
 
 // Pay is kept to 2 decimals. The limits are rounded inwards, as the server does.
 const floorCents = (amount: number) => Math.floor(Number((amount * 100).toFixed(4))) / 100

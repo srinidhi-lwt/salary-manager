@@ -6,7 +6,7 @@ import { formatDate, formatMoney, formatMoneyShort, parseDate } from '../../lib/
 import type { LineWithChange } from './payHistory'
 import { formatPercent } from './payHistory'
 import { ReasonMark } from './ReasonMark'
-import { REASONS } from './reasons'
+import { isExtra, REASONS } from './reasons'
 import { chartGeometry, HEIGHT, WIDTH } from './chartGeometry'
 
 const LEGEND: { reasons: SalaryReason[]; label: string }[] = [
@@ -22,8 +22,8 @@ type Props = {
 }
 
 export function SalaryChart({ lines: all, until }: Props) {
-  // An RSU grant leaves the salary as it was: nothing to draw.
-  const lines = all.filter((line) => line.reason !== 'rsu_grant')
+  // RSUs and variable pay leave the salary as it was: nothing to draw.
+  const lines = all.filter((line) => !isExtra(line.reason))
   const [active, setActive] = useState<number | null>(null)
   // Fixed when the chart opens, so redraws don't move the right edge.
   const [today] = useState(() => new Date())
