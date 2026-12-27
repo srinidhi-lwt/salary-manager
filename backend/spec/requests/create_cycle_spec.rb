@@ -5,7 +5,6 @@ RSpec.describe "Create an appraisal cycle", type: :request do
     ReferenceData.load!
     SampleData::Generator.new(count: 20, as_of: Date.new(2026, 12, 23), random: Random.new(42), people: PlayPeople::LIST,
                               cycles: false).write!
-    travel_to Date.new(2026, 12, 23)
   end
 
   it "offers FY 2023–24 to next year, then creates a draft with its ratings from Performance management's file" do
