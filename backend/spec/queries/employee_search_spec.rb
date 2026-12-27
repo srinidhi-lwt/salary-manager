@@ -77,6 +77,21 @@ RSpec.describe EmployeeSearch do
       expect(names(job_title: [ lead.id.to_s ])).to eq([ "Ananya Rao" ])
     end
 
+    it "finds employees who hold RSUs today, not ones still to come, each once" do
+      cycle = create(:review_cycle)
+      give = lambda do |name, on, **extra|
+        someone = Employee.find_by!(full_name: name)
+        create(:salary_history, employee: someone, job_title: someone.current_salary.job_title, added_on: on, reason: "rsu_grant", rsu_amount: 1_000, **extra)
+      end
+      give.("Ananya Rao", today, reason: "annual_raise", review_cycle: cycle)
+      give.("Ananya Rao", today)
+      give.("James Carter", today + 1)
+
+      expect(names(rsus: "yes")).to eq([ "Ananya Rao" ])
+      expect(names(rsus: "yes", country: "US")).to be_empty
+      expect(names(rsus: "maybe").size).to eq(3)
+    end
+
     it "combines filters" do
       expect(names(country: "IN", department: engineering.id.to_s, employment_type: "full_time")).to eq([ "Ananya Rao" ])
     end

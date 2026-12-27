@@ -39,9 +39,13 @@ class EmployeeSearch
     scope = scope.where(job_titles: { department_id: list(:department) }) if list(:department).any?
     scope = scope.where(current_salaries: { job_title_id: list(:job_title) }) if list(:job_title).any?
     scope = scope.where(employment_type: text(:employment_type)) if text(:employment_type).in?(Employee::EMPLOYMENT_TYPES)
+    scope = scope.where(id: rsu_holders) if text(:rsus) == "yes"
     scope = by_tenure(scope)
     by_search(scope)
   end
+
+  # Given RSUs up to today: upcoming ones aren't held yet.
+  def rsu_holders = SalaryHistory.where(added_on: ..today).where.not(rsu_amount: nil).select(:employee_id)
 
   def by_status(scope)
     case status
