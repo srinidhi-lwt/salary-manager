@@ -91,7 +91,8 @@ describe('EmployeePage', () => {
     renderWithProviders(<EmployeePage id={5936} />)
 
     const rows = within(await screen.findByRole('table', { name: 'Pay history' })).getAllByRole('row').slice(1)
-    expect(rows[0]).toHaveTextContent('Upcoming · from 1 Mar 2027')
+    expect(rows[0]).toHaveTextContent('1 Mar 2027')
+    expect(rows[0]).toHaveTextContent('Upcoming')
     expect(rows[0]).toHaveTextContent('Meera Iyeron 18 Dec 2026')
     expect(rows[1]).toHaveTextContent('Current')
     expect(rows[1]).toHaveTextContent('on 1 Apr 2026')

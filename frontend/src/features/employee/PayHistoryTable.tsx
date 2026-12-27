@@ -61,7 +61,7 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
                     )}
                     {line.upcoming && (
                       <Badge size="sm" variant="light" color="orange" tt="none" style={{ flexShrink: 0 }}>
-                        Upcoming · from {formatDate(line.added_on)}
+                        Upcoming
                       </Badge>
                     )}
                   </Group>
