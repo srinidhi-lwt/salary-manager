@@ -44,5 +44,36 @@ module Api
       end
       render json: { review_cycle: ReviewCycleSerializer.new(cycle).as_json, ratings: }, status: :created
     end
+
+    # GET /api/review_cycles/:id/publication?country_id=&department_id=&page=
+    # What publishing would give, or what it gave once published.
+    def publication
+      cycle = ReviewCycle.find(params[:id])
+      source = cycle.draft? ? CyclePublication.new(cycle:, user: current_user) : PublishedCycle.new(cycle)
+
+      render json: PublicationSerializer.new(source, cycle, country_id: number(:country_id), department_id: number(:department_id),
+                                             page: number(:page).to_i.clamp(1, ListParams::MAX_PAGE)).as_json
+    end
+
+    # POST /api/review_cycles/:id/publish
+    def publish
+      cycle = ReviewCycle.find(params[:id])
+      publication = CyclePublication.new(cycle:, user: current_user)
+      if publication.publish!
+        render json: { published: publication.lines.size, set_aside: publication.set_aside.size,
+                       review_cycle: ReviewCycleSerializer.new(cycle).as_json }, status: :created
+      else
+        render json: { errors: publication.problems }, status: :unprocessable_content
+      end
+    rescue ActiveRecord::StatementInvalid => error
+      # One transaction, so a failure part way leaves nothing behind.
+      Rails.logger.error("Publishing #{cycle.name} failed: #{error.class}: #{error.message}")
+      render json: { errors: [ "Publishing stopped part way, so nothing was saved and #{cycle.name} is still a draft. Please try again." ] },
+             status: :internal_server_error
+    end
+
+    private
+
+    def number(key) = Integer(text(key).to_s, 10, exception: false)
   end
 end

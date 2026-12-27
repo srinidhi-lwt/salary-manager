@@ -6,6 +6,10 @@ Rails.application.routes.draw do
       resources :salary_changes, only: %i[create]
     end
     resources :review_cycles, only: %i[index show create] do
+      member do
+        get :publication
+        post :publish
+      end
       resources :raise_rules, only: %i[index]
       resources :raise_rule_batches, only: %i[create]
     end
